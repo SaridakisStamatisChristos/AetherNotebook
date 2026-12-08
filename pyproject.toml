@@ -24,6 +24,6 @@ aethernotebook = "aethernotebook.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 [tool.setuptools.package-data]
-aethernotebook = ["assets/*"]
+aethernotebook = ["assets/*", "gallery_data/*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]

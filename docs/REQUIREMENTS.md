@@ -18,7 +18,7 @@ Source: [Master handoff](MASTER_HANDOFF_V1.md). Each package status is its weake
 | C2 | Fresh-kernel run-all engine | C1,B1–B4 | IMPLEMENTED_UNVERIFIED | test_c2.py; fresh-run/nbclient parity CI pending |
 | C3 | Environment and input provenance | C1,C2 | IMPLEMENTED_UNVERIFIED | test_c3.py; declared input/environment provenance pending |
 | C4 | Verification, comparison and clean replay | C2,C3,B4 | IMPLEMENTED_UNVERIFIED | test_c4.py; typed comparison and fresh replay pending |
-| C5 | Scientific execution gallery and oracle gate | C1–C4 | OPEN | None |
+| C5 | Scientific execution gallery and oracle gate | C1–C4 | IMPLEMENTED_UNVERIFIED | test_c5.py; 18 installed executable fixtures and independent nbclient reference gate pending |
 | D1 | Safe Markdown, mathematical text and code presentation | A3,B4 | OPEN | None |
 | D2 | Rich scientific output renderer | B4,D1 | OPEN | None |
 | D3 | Notebook comparison and revision navigation | A4,B5,C4 | OPEN | None |
