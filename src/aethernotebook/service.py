@@ -12,7 +12,7 @@ class NotebookService:
         self.limits = limits or Limits()
 
     def doctor(self):
-        names = ("nbformat", "jupyter-client", "ipykernel", "nbclient", "pydantic", "markdown-it-py", "Pillow")
+        names = ("nbformat", "jupyter-client", "ipykernel", "nbclient", "pydantic", "markdown-it-py", "Pillow", "matplotlib")
         inventory = {}
         for name in names:
             try:
@@ -26,5 +26,5 @@ class NotebookService:
                 "kernel_diagnostic": "available (not launched)" if kernel else "ipykernel not installed in this interpreter",
                 "formats": ["ipynb-v4"], "limits": asdict(self.limits),
                 "asset_available": files("aethernotebook").joinpath("assets", "base.css").is_file(),
-                "features": {"doctor": True, "execution": False, "workbench": False},
+                "features": {"doctor": True, "execution": True, "workbench": True},
                 "sandboxed": False, "automatic_downloads": False}

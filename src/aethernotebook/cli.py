@@ -31,6 +31,7 @@ def parser():
     s = sub("bundle"); s.add_argument("run_id"); s.add_argument("path")
     sub("verify-bundle").add_argument("path")
     sub("import-bundle").add_argument("path")
+    s = sub("serve"); s.add_argument("--port",type=int,default=0); s.add_argument("--no-browser",action="store_true")
     return p
 
 def main(argv=None):
@@ -43,6 +44,10 @@ def main(argv=None):
         if a.command == "verify-bundle":
             from .bundles import verify_bundle,read_bundle
             print(json.dumps(verify_bundle(read_bundle(a.path)),indent=2))
+            return 0
+        if a.command == "serve":
+            from .workbench import serve
+            serve(a.project,port=a.port,open_browser=not a.no_browser)
             return 0
         w = Workspace.open(a.project)
         if a.command == "new": result = asdict(w.new(a.notebook_id))
