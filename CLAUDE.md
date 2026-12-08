@@ -1,0 +1,1 @@
+Follow AGENTS.md and the master handoff. Preserve prior evidence. Core-code-first, independent nbformat/nbclient checks, adversarial validation, no weakened gates.
