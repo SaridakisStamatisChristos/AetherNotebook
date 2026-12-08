@@ -1,0 +1,326 @@
+[
+  {
+    "id": "NB01",
+    "file": "NB01-state.ipynb",
+    "title": "State and execution order",
+    "domain": "Foundations",
+    "description": "A fresh kernel assigns x=2, adds 3 and returns 5; repeated interactive increment returns 8.",
+    "reference": {
+      "text": "5"
+    },
+    "parameters": {},
+    "inputs": {},
+    "seed": null,
+    "expected_state": "succeeded"
+  },
+  {
+    "id": "NB02",
+    "file": "NB02-linear.ipynb",
+    "title": "Linear system",
+    "domain": "Linear algebra",
+    "description": "Solve a symmetric positive definite 2×2 system. The hand solution is (2,3).",
+    "reference": {
+      "json": {
+        "x": [
+          2,
+          3
+        ],
+        "residual": 0
+      }
+    },
+    "parameters": {},
+    "inputs": {},
+    "seed": null,
+    "expected_state": "succeeded"
+  },
+  {
+    "id": "NB03",
+    "file": "NB03-eigen.ipynb",
+    "title": "Symmetric eigenvalues",
+    "domain": "Linear algebra",
+    "description": "Symmetric matrix [[2,1],[1,2]] has eigenvalues 1 and 3. Orthogonality, residuals and sign-independent eigenspace projectors are compared.",
+    "reference": {
+      "json": {
+        "values": [
+          1,
+          3
+        ],
+        "orthogonality": 0,
+        "residual": 0,
+        "projector_error": 0
+      }
+    },
+    "parameters": {},
+    "inputs": {},
+    "seed": null,
+    "expected_state": "succeeded"
+  },
+  {
+    "id": "NB04",
+    "file": "NB04-integration.ipynb",
+    "title": "Quadrature of x²",
+    "domain": "Numerical methods",
+    "description": "Integrate x² on [0,1]. Antiderivative gives 1/3; Simpson is exact for quadratic polynomials.",
+    "reference": {
+      "json": {
+        "simpson": 0.3333333333333333,
+        "quad": 0.3333333333333333
+      }
+    },
+    "parameters": {},
+    "inputs": {},
+    "seed": null,
+    "expected_state": "succeeded"
+  },
+  {
+    "id": "NB05",
+    "file": "NB05-oscillator.ipynb",
+    "title": "Harmonic oscillator",
+    "domain": "Physics",
+    "description": "Unit mass, angular frequency 3 rad/s, amplitude 2 m. Energy E=(v²+9x²)/2=18 J.",
+    "reference": {
+      "json": {
+        "energy": 18,
+        "energy_error": 0
+      },
+      "png": true
+    },
+    "parameters": {},
+    "inputs": {},
+    "seed": null,
+    "expected_state": "succeeded"
+  },
+  {
+    "id": "NB06",
+    "file": "NB06-ode.ipynb",
+    "title": "Exponential decay ODE",
+    "domain": "Numerical methods",
+    "description": "Solve dy/dt=−2y with y(0)=3 to t=1 s; analytic y=3e⁻². Record solver success.",
+    "reference": {
+      "json": {
+        "y": 0.4060058497098381,
+        "success": true
+      },
+      "atol": 0.000001
+    },
+    "parameters": {},
+    "inputs": {},
+    "seed": null,
+    "expected_state": "succeeded"
+  },
+  {
+    "id": "NB07",
+    "file": "NB07-fft.ipynb",
+    "title": "FFT frequency recovery",
+    "domain": "Signal processing",
+    "description": "Sample a unit-amplitude 8 Hz sinusoid at 128 Hz for one second. Exact FFT peak: 8 Hz, amplitude 1.",
+    "reference": {
+      "json": {
+        "frequency": 8,
+        "amplitude": 1
+      }
+    },
+    "parameters": {},
+    "inputs": {},
+    "seed": null,
+    "expected_state": "succeeded"
+  },
+  {
+    "id": "NB08",
+    "file": "NB08-random.ipynb",
+    "title": "Seeded uniform samples",
+    "domain": "Statistics",
+    "description": "PCG64 seed 42. A finite sample approximates theoretical mean 1/2 and variance 1/12; exact replay uses the same generator and environment.",
+    "reference": {
+      "statistical": true
+    },
+    "parameters": {},
+    "inputs": {},
+    "seed": 42,
+    "expected_state": "succeeded"
+  },
+  {
+    "id": "NB09",
+    "file": "NB09-regression.ipynb",
+    "title": "Linear regression",
+    "domain": "Statistics",
+    "description": "Fit y=2x+1 to x=[0,1,2,3], y=[1,3,5,7]. Exact slope 2, intercept 1 and zero residual. No inferential claim.",
+    "reference": {
+      "json": {
+        "slope": 2,
+        "intercept": 1,
+        "residual": 0
+      }
+    },
+    "parameters": {},
+    "inputs": {},
+    "seed": null,
+    "expected_state": "succeeded"
+  },
+  {
+    "id": "NB10",
+    "file": "NB10-symbolic.ipynb",
+    "title": "Symbolic derivative",
+    "domain": "Mathematics",
+    "description": "Differentiate x³ sin(x); reference 3x² sin(x)+x³ cos(x). Verify symbolic difference equals zero.",
+    "reference": {
+      "json": {
+        "identity": true
+      }
+    },
+    "parameters": {},
+    "inputs": {},
+    "seed": null,
+    "expected_state": "succeeded"
+  },
+  {
+    "id": "NB11",
+    "file": "NB11-data.ipynb",
+    "title": "Declared CSV input",
+    "domain": "Data science",
+    "description": "Load the declared local CSV sample,value with A,1; B,2; C,3. Sum 6 and mean 2; retain input SHA-256.",
+    "reference": {
+      "json": {
+        "sum": 6,
+        "mean": 2
+      }
+    },
+    "parameters": {},
+    "inputs": {
+      "samples.csv": "sample,value\nA,1\nB,2\nC,3\n"
+    },
+    "seed": null,
+    "expected_state": "succeeded"
+  },
+  {
+    "id": "NB12",
+    "file": "NB12-parabola.ipynb",
+    "title": "Scientific plot",
+    "domain": "Visualization",
+    "description": "Plot y=x² on a known grid. The maximum is 4, minimum 0.",
+    "reference": {
+      "json": {
+        "max": 4,
+        "min": 0
+      },
+      "png": true
+    },
+    "parameters": {},
+    "inputs": {},
+    "seed": null,
+    "expected_state": "succeeded"
+  },
+  {
+    "id": "NB13",
+    "file": "NB13-display.ipynb",
+    "title": "Display update and deferred clear",
+    "domain": "Workflows",
+    "description": "Update a display, then clear it on the next output. Immutable events retain prior evidence.",
+    "reference": {
+      "text": "'third'"
+    },
+    "parameters": {},
+    "inputs": {},
+    "seed": null,
+    "expected_state": "succeeded"
+  },
+  {
+    "id": "NB14",
+    "file": "NB14-parameters.ipynb",
+    "title": "Parameterized multiplication",
+    "domain": "Reproducibility",
+    "description": "Frozen parameters a=2,b=3 yield 6; change a to 4 to obtain 12.",
+    "reference": {
+      "json": {
+        "product": 6
+      }
+    },
+    "parameters": {
+      "a": 2,
+      "b": 3
+    },
+    "inputs": {},
+    "seed": null,
+    "expected_state": "succeeded"
+  },
+  {
+    "id": "NB15",
+    "file": "NB15-failure.ipynb",
+    "title": "Intentional failure",
+    "domain": "Workflows",
+    "description": "The first cell raises a known ValueError after printing a marker. Default stop policy skips the last cell.",
+    "reference": {
+      "state": "error",
+      "error": "ValueError"
+    },
+    "parameters": {},
+    "inputs": {},
+    "seed": null,
+    "expected_state": "error"
+  },
+  {
+    "id": "NB16",
+    "file": "NB16-input.ipynb",
+    "title": "Input identity and divergence",
+    "domain": "Reproducibility",
+    "description": "Read a declared immutable text input. Replacing the input changes the plan digest.",
+    "reference": {
+      "text": "original\n"
+    },
+    "parameters": {},
+    "inputs": {
+      "sample.txt": "original"
+    },
+    "seed": null,
+    "expected_state": "succeeded"
+  },
+  {
+    "id": "NB17",
+    "file": "NB17-markdown.ipynb",
+    "title": "Markdown and mathematical notes",
+    "domain": "Mathematics",
+    "description": "A report with Unicode, a formula and a table. $E=mc^2$.\n\n| x | x² |\n|---|---|\n| 2 | 4 |\n\n![Local attachment](attachment:pixel.png)\n\n~~~python\nx = 2\n~~~",
+    "reference": {
+      "json": {
+        "rows": [
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            3,
+            9
+          ]
+        ],
+        "columns": [
+          "x",
+          "square"
+        ]
+      }
+    },
+    "parameters": {},
+    "inputs": {},
+    "seed": null,
+    "expected_state": "succeeded"
+  },
+  {
+    "id": "NB18",
+    "file": "NB18-evidence.ipynb",
+    "title": "Revision and evidence workflow",
+    "domain": "Reproducibility",
+    "description": "Sum a short sequence, then export its run evidence and replay in a fresh project.",
+    "reference": {
+      "json": {
+        "sum": 6
+      }
+    },
+    "parameters": {},
+    "inputs": {},
+    "seed": null,
+    "expected_state": "succeeded"
+  }
+]

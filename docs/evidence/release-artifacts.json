@@ -1,0 +1,160 @@
+{
+  "source_sha": "3ba9c56dcc79129a11fb87032a2ab94779f0863f",
+  "artifacts": [
+    {
+      "id": 16194745896,
+      "name": "native-ubuntu-24.04-py3.12",
+      "digest": "sha256:8b39ec0a77adbdbd84cef1637a110a6b4d68ef762de58f27f83ee01c2f30ffe0",
+      "expired": false,
+      "size_bytes": 98844,
+      "run_id": 48116932545,
+      "source_sha": "3ba9c56dcc79129a11fb87032a2ab94779f0863f",
+      "expires_at": "2027-03-08T17:19:47Z",
+      "url": "https://github.com/SaridakisStamatisChristos/AetherNotebook/actions/runs/48116932545/artifacts/16194745896"
+    },
+    {
+      "id": 16194295883,
+      "name": "native-windows-2022-py3.11",
+      "digest": "sha256:fdf948dcb2a86612f996cc36ac19274c8d98f1d338137bbb8a6a7484a80cb93b",
+      "expired": false,
+      "size_bytes": 99230,
+      "run_id": 48116932545,
+      "source_sha": "3ba9c56dcc79129a11fb87032a2ab94779f0863f",
+      "expires_at": "2027-03-08T17:19:47Z",
+      "url": "https://github.com/SaridakisStamatisChristos/AetherNotebook/actions/runs/48116932545/artifacts/16194295883"
+    },
+    {
+      "id": 16194065789,
+      "name": "benchmark-save_diff",
+      "digest": "sha256:df8ab90489731b6f07186c1d88b477377ee0f44e04efa90de0568f35b1f8e229",
+      "expired": false,
+      "size_bytes": 760,
+      "run_id": 48116932778,
+      "source_sha": "3ba9c56dcc79129a11fb87032a2ab94779f0863f",
+      "expires_at": "2027-03-08T17:19:47Z",
+      "url": "https://github.com/SaridakisStamatisChristos/AetherNotebook/actions/runs/48116932778/artifacts/16194065789"
+    },
+    {
+      "id": 16193756484,
+      "name": "benchmark-recovery",
+      "digest": "sha256:75030220b0685969590fd17153588d32c4a03b18b7d142dfad739395180a9fdf",
+      "expired": false,
+      "size_bytes": 786,
+      "run_id": 48116932778,
+      "source_sha": "3ba9c56dcc79129a11fb87032a2ab94779f0863f",
+      "expires_at": "2027-03-08T17:19:47Z",
+      "url": "https://github.com/SaridakisStamatisChristos/AetherNotebook/actions/runs/48116932778/artifacts/16193756484"
+    },
+    {
+      "id": 16193653998,
+      "name": "actual-graphics",
+      "digest": "sha256:b7df013cb25fd5d10efe3506ce1c20e48f22be2512b0544e7885afcb9440da77",
+      "expired": false,
+      "size_bytes": 75066,
+      "run_id": 48116932778,
+      "source_sha": "3ba9c56dcc79129a11fb87032a2ab94779f0863f",
+      "expires_at": "2027-03-08T17:19:47Z",
+      "url": "https://github.com/SaridakisStamatisChristos/AetherNotebook/actions/runs/48116932778/artifacts/16193653998"
+    },
+    {
+      "id": 16193652894,
+      "name": "benchmark-export_replay",
+      "digest": "sha256:b42e8bd20980adede12cb172cdeeebeb9e9af72c09e91b084ed50961b3280a78",
+      "expired": false,
+      "size_bytes": 864,
+      "run_id": 48116932778,
+      "source_sha": "3ba9c56dcc79129a11fb87032a2ab94779f0863f",
+      "expires_at": "2027-03-08T17:19:47Z",
+      "url": "https://github.com/SaridakisStamatisChristos/AetherNotebook/actions/runs/48116932778/artifacts/16193652894"
+    },
+    {
+      "id": 16193157794,
+      "name": "scoped-evidence",
+      "digest": "sha256:95ee8f80ec6801505597ac0268ef168ffaf4c4d00fb0255ab499662b7f4e049d",
+      "expired": false,
+      "size_bytes": 93668,
+      "run_id": 48116932548,
+      "source_sha": "3ba9c56dcc79129a11fb87032a2ab94779f0863f",
+      "expires_at": "2027-03-08T17:19:47Z",
+      "url": "https://github.com/SaridakisStamatisChristos/AetherNotebook/actions/runs/48116932548/artifacts/16193157794"
+    },
+    {
+      "id": 16193152031,
+      "name": "benchmark-small_cells",
+      "digest": "sha256:4ab06c5b19583cd37a6de68ccf8ebc69e5cb31b1c7ca1313253e9fa88a6383b3",
+      "expired": false,
+      "size_bytes": 749,
+      "run_id": 48116932778,
+      "source_sha": "3ba9c56dcc79129a11fb87032a2ab94779f0863f",
+      "expires_at": "2027-03-08T17:19:47Z",
+      "url": "https://github.com/SaridakisStamatisChristos/AetherNotebook/actions/runs/48116932778/artifacts/16193152031"
+    },
+    {
+      "id": 16193039769,
+      "name": "native-ubuntu-24.04-py3.11",
+      "digest": "sha256:f2caf93aefc1125f58864f9b0e6287e5e67efe205c90cc5648485d68d5231b7c",
+      "expired": false,
+      "size_bytes": 98858,
+      "run_id": 48116932545,
+      "source_sha": "3ba9c56dcc79129a11fb87032a2ab94779f0863f",
+      "expires_at": "2027-03-08T17:19:47Z",
+      "url": "https://github.com/SaridakisStamatisChristos/AetherNotebook/actions/runs/48116932545/artifacts/16193039769"
+    },
+    {
+      "id": 16192981932,
+      "name": "benchmark-output_projection",
+      "digest": "sha256:835ca8926431d4fe499282c468352b0112b4e91e46b0f18260958c9108afbeb6",
+      "expired": false,
+      "size_bytes": 780,
+      "run_id": 48116932778,
+      "source_sha": "3ba9c56dcc79129a11fb87032a2ab94779f0863f",
+      "expires_at": "2027-03-08T17:19:47Z",
+      "url": "https://github.com/SaridakisStamatisChristos/AetherNotebook/actions/runs/48116932778/artifacts/16192981932"
+    },
+    {
+      "id": 16192933964,
+      "name": "benchmark-kernel_start",
+      "digest": "sha256:be8b7179b518fef210ba6a47c78f18637d20fe7e29336905abf6e944327449be",
+      "expired": false,
+      "size_bytes": 768,
+      "run_id": 48116932778,
+      "source_sha": "3ba9c56dcc79129a11fb87032a2ab94779f0863f",
+      "expires_at": "2027-03-08T17:19:47Z",
+      "url": "https://github.com/SaridakisStamatisChristos/AetherNotebook/actions/runs/48116932778/artifacts/16192933964"
+    },
+    {
+      "id": 16192408630,
+      "name": "benchmark-import",
+      "digest": "sha256:169c074a61ce6933f539b9c6d10cd6798022d0768d0701ac40eff467c6a902a7",
+      "expired": false,
+      "size_bytes": 770,
+      "run_id": 48116932778,
+      "source_sha": "3ba9c56dcc79129a11fb87032a2ab94779f0863f",
+      "expires_at": "2027-03-08T17:19:47Z",
+      "url": "https://github.com/SaridakisStamatisChristos/AetherNotebook/actions/runs/48116932778/artifacts/16192408630"
+    },
+    {
+      "id": 16191499759,
+      "name": "native-windows-2022-py3.12",
+      "digest": "sha256:a0adda60f60e066349bb8bb979a5853dba4ab22861cfb4445d50f7c580502a14",
+      "expired": false,
+      "size_bytes": 99243,
+      "run_id": 48116932545,
+      "source_sha": "3ba9c56dcc79129a11fb87032a2ab94779f0863f",
+      "expires_at": "2027-03-08T17:19:47Z",
+      "url": "https://github.com/SaridakisStamatisChristos/AetherNotebook/actions/runs/48116932545/artifacts/16191499759"
+    },
+    {
+      "id": 16191399203,
+      "name": "benchmark-scientific",
+      "digest": "sha256:ff3c71454e4bae44ddf252303376c5b6e69bc24cc4e1623e24ce98ec7a820f20",
+      "expired": false,
+      "size_bytes": 805,
+      "run_id": 48116932778,
+      "source_sha": "3ba9c56dcc79129a11fb87032a2ab94779f0863f",
+      "expires_at": "2027-03-08T17:19:47Z",
+      "url": "https://github.com/SaridakisStamatisChristos/AetherNotebook/actions/runs/48116932778/artifacts/16191399203"
+    }
+  ],
+  "scope": "GitHub API-reported archive digests; binary contents not independently downloaded/rehashed."
+}

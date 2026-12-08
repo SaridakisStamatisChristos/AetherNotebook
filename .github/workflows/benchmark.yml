@@ -1,0 +1,48 @@
+name: Measured benchmark and graphical evidence
+on:
+  push:
+    branches: ['feature/notebook-workstation']
+    paths: ['scripts/benchmark.py', 'scripts/capture_evidence.py', '.github/workflows/benchmark.yml']
+# Requalification of verified repair 582b3c9; no test or threshold changes.
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        workload: [import, kernel_start, small_cells, output_projection, scientific, save_diff, export_replay, recovery]
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install ".[science,test]"
+      - run: python scripts/benchmark.py --workload ${{ matrix.workload }} --out qualification/evidence/${{ matrix.workload }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-${{ matrix.workload }}
+          path: qualification/evidence/
+  graphics:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install ".[science,test]"
+      - run: python -m playwright install --with-deps chromium
+      - run: python scripts/capture_evidence.py qualification/evidence/images
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: actual-graphics
+          path: qualification/evidence/images/

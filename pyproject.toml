@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools==75.8.2", "wheel==0.45.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aethernotebook"
+version = "0.1.0.dev0"
+description = "Local-first scientific notebook workstation"
+requires-python = ">=3.11,<3.13"
+license = {file = "LICENSE"}
+dependencies = [
+  "nbformat==5.10.4",
+  "jupyter-client==8.6.3",
+  "ipykernel==6.29.5",
+  "pydantic==2.10.6",
+  "markdown-it-py==3.0.0",
+  "Pillow==11.1.0",
+  "matplotlib==3.10.0",
+]
+[project.optional-dependencies]
+science = ["numpy==2.2.3", "scipy==1.15.2", "pandas==2.2.3", "sympy==1.13.3"]
+test = ["pytest==8.3.5", "nbclient==0.10.2", "build==1.2.2.post1", "playwright==1.51.0"]
+[project.scripts]
+aethernotebook = "aethernotebook.cli:main"
+[tool.setuptools.packages.find]
+where = ["src"]
+[tool.setuptools.package-data]
+aethernotebook = ["assets/*", "gallery_data/*"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
