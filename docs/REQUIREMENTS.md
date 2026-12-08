@@ -17,7 +17,7 @@ Source: [Master handoff](MASTER_HANDOFF_V1.md). Each package status is its weake
 | C1 | Frozen run plans and declared parameters | A4,B5 | IMPLEMENTED_UNVERIFIED | test_c1.py; parameter and input identity checks pending |
 | C2 | Fresh-kernel run-all engine | C1,B1–B4 | IMPLEMENTED_UNVERIFIED | test_c2.py; fresh-run/nbclient parity CI pending |
 | C3 | Environment and input provenance | C1,C2 | IMPLEMENTED_UNVERIFIED | test_c3.py; declared input/environment provenance pending |
-| C4 | Verification, comparison and clean replay | C2,C3,B4 | OPEN | None |
+| C4 | Verification, comparison and clean replay | C2,C3,B4 | IMPLEMENTED_UNVERIFIED | test_c4.py; typed comparison and fresh replay pending |
 | C5 | Scientific execution gallery and oracle gate | C1–C4 | OPEN | None |
 | D1 | Safe Markdown, mathematical text and code presentation | A3,B4 | OPEN | None |
 | D2 | Rich scientific output renderer | B4,D1 | OPEN | None |

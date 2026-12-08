@@ -231,3 +231,11 @@ class Workspace(NotebookService):
     def run_clean(self,plan,approval,*,interrupt=None,on_event=None):
         from .runs import run_clean
         return run_clean(self,plan,approval,interrupt=interrupt,on_event=on_event)
+
+    def compare_runs(self,reference_run,candidate_run,policy=None):
+        from .replay import compare_runs,ComparisonPolicy
+        return compare_runs(self.runs.get(reference_run),self.runs.get(candidate_run),policy or ComparisonPolicy())
+
+    def replay(self,run_id,approval,policy=None):
+        from .replay import replay,ComparisonPolicy
+        return replay(self,run_id,approval,policy or ComparisonPolicy())
