@@ -16,7 +16,7 @@ Source: [Master handoff](MASTER_HANDOFF_V1.md). Each package status is its weake
 | B5 | Interactive execution provenance and staleness | B1–B4,A4 | IMPLEMENTED_UNVERIFIED | test_b5.py; history/staleness/recovery scoped CI pending |
 | C1 | Frozen run plans and declared parameters | A4,B5 | IMPLEMENTED_UNVERIFIED | test_c1.py; parameter and input identity checks pending |
 | C2 | Fresh-kernel run-all engine | C1,B1–B4 | IMPLEMENTED_UNVERIFIED | test_c2.py; fresh-run/nbclient parity CI pending |
-| C3 | Environment and input provenance | C1,C2 | OPEN | None |
+| C3 | Environment and input provenance | C1,C2 | IMPLEMENTED_UNVERIFIED | test_c3.py; declared input/environment provenance pending |
 | C4 | Verification, comparison and clean replay | C2,C3,B4 | OPEN | None |
 | C5 | Scientific execution gallery and oracle gate | C1–C4 | OPEN | None |
 | D1 | Safe Markdown, mathematical text and code presentation | A3,B4 | OPEN | None |

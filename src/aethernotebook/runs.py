@@ -8,6 +8,7 @@ from .contracts import Cell,new_id
 from .execution import ExecutionRequest,execute,utc_now
 from .kernels import KernelSession,KernelFailure
 from .plans import RunPlan,validate_plan,bootstrap_source
+from .input_provenance import stage_inputs, end_inputs, end_environment
 from .store import contained,atomic_write,IntegrityError,ConflictError
 
 @dataclass(frozen=True,slots=True)
@@ -110,6 +111,12 @@ def run_clean(w,plan,approval,*,interrupt=None,on_event=None):
     started=utc_now()
     start=time.monotonic()
     session=None
+    cwd=None
+    staged=[]
+    final_inputs=[]
+    environment_end=None
+    original=w.store.original(plan.revision_id)
+    original_hash=sha256(original) if original is not None else None
     bootstrap=None
     diagnostic=None
     attempted={}
@@ -122,11 +129,7 @@ def run_clean(w,plan,approval,*,interrupt=None,on_event=None):
     try:
         cwd=contained(w.root,"workspace/runs/"+run_id)
         cwd.mkdir(parents=True,exist_ok=False)
-        (cwd/"inputs").mkdir()
-        for a in plan.inputs:
-            raw=w.store.get_blob(a.sha256)
-            if len(raw)!=a.size: raise IntegrityError("declared input size changed")
-            atomic_write(contained(cwd,"inputs/"+a.name),raw)
+        staged=stage_inputs(w.store,plan.inputs,cwd)
         session=KernelSession(env,cwd,limits=w.limits,session_id=run_id).start()
         remaining=plan.run_timeout-(time.monotonic()-start)
         if remaining<=0: raise KernelFailure("run budget exhausted during startup")
@@ -178,13 +181,21 @@ def run_clean(w,plan,approval,*,interrupt=None,on_event=None):
             state="protocol_error"
             diagnostic=f"kernel shutdown failed: {type(exc).__name__}"
         finally:
-            with w._runtime_lock: w._clean_active-=1
+            if cwd is not None and staged:
+                final_inputs=end_inputs(plan.inputs,cwd,w.limits)
+            environment_end=end_environment(env,w.limits)
     cells=[]
     for c in doc.ordered_cells:
         cells.append(attempted.get(c.id,{"cell_id":c.id,"kind":c.kind,
                      "state":"skipped_noncode" if c.kind!="code" else "skipped_after_failure"}))
-    return w.runs.finish({"schema_version":1,"id":run_id,"state":state,"plan":plan.to_dict(),
+    try:
+        return w.runs.finish({"schema_version":1,"id":run_id,"state":state,"plan":plan.to_dict(),
                           "plan_digest":plan.id,"environment":env.to_dict(),"started_at":started,"finished_at":utc_now(),
                           "cells":cells,"bootstrap":bootstrap,"diagnostic":diagnostic,
+                          "original_raw_sha256":original_hash,"cwd_policy":"fresh project workspace/runs/<run_id>",
+                          "input_start":staged,"input_end":final_inputs,"environment_end":environment_end,
                           "warnings":["arbitrary Python may read undeclared inputs or mutate the local environment",
-                                      "fresh process, not an OS sandbox"]})
+                                      "fresh process, not an OS sandbox",
+                                      "seed helpers do not control all random generators"]})
+    finally:
+        with w._runtime_lock: w._clean_active-=1
