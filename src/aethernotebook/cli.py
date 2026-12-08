@@ -27,7 +27,7 @@ def parser():
     s = sub("diff"); s.add_argument("before"); s.add_argument("after")
     s = sub("restore"); s.add_argument("revision"); s.add_argument("--expected-head",required=True)
     s = sub("search"); s.add_argument("revision"); s.add_argument("query")
-    s = sub("export"); s.add_argument("revision"); s.add_argument("path"); s.add_argument("--format",choices=["ipynb"],default="ipynb")
+    s = sub("export"); s.add_argument("revision"); s.add_argument("path"); s.add_argument("--format",choices=["ipynb","raw","py","html"],default="ipynb"); s.add_argument("--run-id")
     return p
 
 def main(argv=None):
@@ -50,7 +50,7 @@ def main(argv=None):
         elif a.command == "diff": result = w.diff(a.before,a.after)
         elif a.command == "restore": result = asdict(w.restore(a.revision,expected_head=a.expected_head))
         elif a.command == "search": result = w.search(a.revision,a.query)
-        elif a.command == "export": result = {"path":str(w.export_notebook(a.revision,a.path))}
+        elif a.command == "export": result = w.export(a.revision,a.path,format=a.format,run_id=a.run_id)
         print(json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False))
         return 0
     except (ContractError,OSError) as exc:

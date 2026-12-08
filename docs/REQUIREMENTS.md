@@ -22,7 +22,7 @@ Source: [Master handoff](MASTER_HANDOFF_V1.md). Each package status is its weake
 | D1 | Safe Markdown, mathematical text and code presentation | A3,B4 | IMPLEMENTED_UNVERIFIED | test_d1.py; local Markdown/MathText, browser sentinel deferred to E1 |
 | D2 | Rich scientific output renderer | B4,D1 | IMPLEMENTED_UNVERIFIED | test_d2.py; table, raster, bounded static SVG and inert MIME; browser integration pending |
 | D3 | Notebook comparison and revision navigation | A4,B5,C4 | IMPLEMENTED_UNVERIFIED | test_d3.py; bounded ID-aligned diff and historical provenance |
-| D4 | Export notebook, script and static publication | A3,D1,D2,C3 | OPEN | None |
+| D4 | Export notebook, script and static publication | A3,D1,D2,C3 | IMPLEMENTED_UNVERIFIED | test_d4.py; normalized/raw notebook, Python and CSP static report |
 | D5 | Portable evidence bundles and archive integrity | C4,D3,D4 | OPEN | None |
 | E1 | Local workbench and complete editor | A5,B5,C2,D1,D2 | OPEN | None |
 | E2 | Interactive execution controls and outputs | E1,B1–B5,D2 | OPEN | None |

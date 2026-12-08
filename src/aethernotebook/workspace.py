@@ -240,3 +240,8 @@ class Workspace(NotebookService):
     def replay(self,run_id,approval,policy=None):
         from .replay import replay,ComparisonPolicy
         return replay(self,run_id,approval,policy or ComparisonPolicy())
+
+
+    def export(self,revision_id,path,*,format="ipynb",run_id=None):
+        from .publication import export
+        return export(self,revision_id,path,format=format,run_id=run_id)
