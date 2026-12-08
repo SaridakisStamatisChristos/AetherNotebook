@@ -26,3 +26,6 @@ Targeted Ubuntu run 48108751037: 12 passed, 1 failed. New diagnostic proves inte
 
 ## Requalification after confirmed repair
 Repair 582b3c9c84409ee70b4e2fd94ea4d2bff6b5321e: scoped run 48110268005 92/92; targeted run 48110268098 Ubuntu 3.12 and Windows 3.11 each 13/13. All previous defects passed targeted regression. Trigger exact candidate native matrix and all eight benchmark workloads plus graphics; no gate promotion before observed evidence, no merge/tag.
+
+## A–F integration closure — 2026-12-08
+Exact source 3ba9c56dcc79129a11fb87032a2ab94779f0863f: four native suites each 111/111; scoped 92/92; eight benchmark workloads and graphical capture passed. User authorized main integration and release-record commit. Preserve all prior evidence and G–L OPEN. See docs/QUALIFICATION_REPORT.md and docs/evidence/ for manifest, benchmark timing and artifact records. No application/version change in release-record commit; no public tag requested. Individual criterion audit and binary graphics visual inspection remain incomplete.

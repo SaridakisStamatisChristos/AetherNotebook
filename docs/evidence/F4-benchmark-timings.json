@@ -1,0 +1,79 @@
+{
+  "source_sha": "3ba9c56dcc79129a11fb87032a2ab94779f0863f",
+  "run_id": 48116932778,
+  "scope": "Exact wall-time samples transcribed from AETHER_BENCHMARK_JSON in successful job logs. Full measurements and parity are retained in linked CI artifacts.",
+  "workloads": {
+    "import": {
+      "job_id": 147656784060,
+      "wall_seconds": [
+        11.103944160999959,
+        10.478055377999965,
+        10.395909563000032
+      ],
+      "median_wall_seconds": 10.478055377999965
+    },
+    "kernel_start": {
+      "job_id": 147656783861,
+      "wall_seconds": [
+        0.7586816159999898,
+        0.9524222799999791,
+        0.9496988319999957
+      ],
+      "median_wall_seconds": 0.9496988319999957
+    },
+    "small_cells": {
+      "job_id": 147656784034,
+      "wall_seconds": [
+        11.063691575000007,
+        10.382952326999998,
+        10.980478191000003
+      ],
+      "median_wall_seconds": 10.980478191000003
+    },
+    "output_projection": {
+      "job_id": 147656783935,
+      "wall_seconds": [
+        0.6536109059999831,
+        0.6210287839999751,
+        0.670849383000018
+      ],
+      "median_wall_seconds": 0.6536109059999831
+    },
+    "scientific": {
+      "job_id": 147656783988,
+      "wall_seconds": [
+        1.5303773389999975,
+        1.4858688030000025,
+        1.479303239999993
+      ],
+      "median_wall_seconds": 1.4858688030000025
+    },
+    "save_diff": {
+      "job_id": 147656784267,
+      "wall_seconds": [
+        3.829983607999992,
+        3.739520201000005,
+        3.632780030999996
+      ],
+      "median_wall_seconds": 3.739520201000005
+    },
+    "export_replay": {
+      "job_id": 147656784117,
+      "wall_seconds": [
+        37.044150781,
+        36.439918791999986,
+        35.72569309099998
+      ],
+      "median_wall_seconds": 36.439918791999986
+    },
+    "recovery": {
+      "job_id": 147656783968,
+      "wall_seconds": [
+        10.381238447000001,
+        11.425018148999996,
+        10.521839025999995
+      ],
+      "median_wall_seconds": 10.521839025999995
+    }
+  }
+}

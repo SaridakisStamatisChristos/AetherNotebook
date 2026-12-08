@@ -1,6 +1,6 @@
 # AetherNotebook
 
-**Local scientific notebook workstation — development candidate**
+**Local scientific notebook workstation — CI-qualified A–F integration candidate**
 
 AetherNotebook is a local-first, CPU-capable Python notebook workstation for editing, explicitly approved interactive execution, reproducible clean runs, revision history and portable evidence. It is independently installable. No other Aether repository, GPU, cloud service, Node.js or external notebook server is required.
 
@@ -37,10 +37,10 @@ Select an editable example from the scientific gallery. Save exact source, expli
 
 ## Scientific gallery and evidence
 
-18 editable, executable reference notebooks are included. Scientific references are checked against actual kernel results and independent nbclient fixtures. Benchmark and screenshot acquisition is performed by native CI; only observed results are published as evidence. See [gallery](docs/GALLERY.md) and [requirements](docs/REQUIREMENTS.md).
+18 editable, executable reference notebooks are included. Scientific references are checked against actual kernel results and independent nbclient fixtures. All four native installed-wheel suites passed, as did eight measured benchmark workloads and actual graphical acquisition. [Qualification report](docs/QUALIFICATION_REPORT.md) · [Benchmark timings](docs/evidence/F4-benchmark-timings.json) · [Actual Chromium screenshots and oscillator plot (CI artifact)](https://github.com/SaridakisStamatisChristos/AetherNotebook/actions/runs/48116932778/artifacts/16193653998). See [gallery](docs/GALLERY.md) and [requirements](docs/REQUIREMENTS.md).
 
 ## Scope
 
-A–F initial implementation; G–L remain unstarted. Development and native qualification status are tracked in [CHECKPOINT.md](CHECKPOINT.md). This is not a tagged release or a claim of full JupyterLab extension compatibility.
+A–F initial implementation; G–L remain unstarted. Development and native qualification status are tracked in [CHECKPOINT.md](CHECKPOINT.md). This is a CI-qualified integration candidate (package version 0.1.0.dev0), not a tagged public release or a claim of full JupyterLab extension compatibility. Criterion-level documentation closure is separately tracked.
 
 MIT license. See [third-party notices](THIRD_PARTY_NOTICES.md).

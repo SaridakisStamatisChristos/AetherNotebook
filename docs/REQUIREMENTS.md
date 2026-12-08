@@ -2,6 +2,8 @@
 
 Source: [Master handoff](MASTER_HANDOFF_V1.md). Each package status is its weakest mandatory acceptance criterion; no generic CI success promotes the row.
 
+Final automated evidence at `3ba9c56dcc79129a11fb87032a2ab94779f0863f`: 14/14 jobs; 536/536 test executions; eight benchmark workloads and graphical capture successful. See [qualification report](QUALIFICATION_REPORT.md) and [native manifests](evidence/F5-native-manifests.json). The original criterion-level statuses remain conservative until a complete criterion-by-criterion audit; `IMPLEMENTED_UNVERIFIED` does not mean tests failed. No G–L status changed.
+
 | ID | Name | Dependencies | State | Evidence |
 |---|---|---|---|---|
 | A1 | Installable architecture and capability diagnostics | — | IMPLEMENTED_UNVERIFIED | Pending scoped installed-wheel CI; full dependency inventory not yet qualified. |
