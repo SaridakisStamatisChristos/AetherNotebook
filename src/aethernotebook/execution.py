@@ -86,6 +86,7 @@ def execute(session,request,*,allow_code_execution=False,interrupt=None,on_event
         projection=session.projection
         projection.begin(request.cell_id)
         initial_omitted=projection.omitted
+        initial_orphans=projection.orphans
         state="protocol_error"
         diagnostic=None
         interrupt_state=None
@@ -146,4 +147,4 @@ def execute(session,request,*,allow_code_execution=False,interrupt=None,on_event
         return ExecutionRecord(request,session.id,msg_id,state,started,utc_now(),time.monotonic()-begin,
                                correlation.shell.get("execution_count") if correlation.shell else None,
                                tuple(correlation.events),canonical(projection.outputs(request.cell_id)),
-                               omitted,correlation.orphans,correlation.unsupported,diagnostic)
+                               omitted,correlation.orphans+projection.orphans-initial_orphans,correlation.unsupported,diagnostic)

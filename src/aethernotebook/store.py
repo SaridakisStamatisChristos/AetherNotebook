@@ -74,6 +74,11 @@ CREATE TABLE IF NOT EXISTS revisions(
     document_blob TEXT NOT NULL, original_blob TEXT
 );
 CREATE TABLE IF NOT EXISTS heads(notebook TEXT PRIMARY KEY, revision TEXT NOT NULL REFERENCES revisions(id));
+CREATE TABLE IF NOT EXISTS attempts(
+    seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE NOT NULL, session TEXT NOT NULL,
+    epoch TEXT NOT NULL, revision TEXT NOT NULL REFERENCES revisions(id), cell TEXT NOT NULL,
+    state TEXT NOT NULL, request_blob TEXT NOT NULL, record_blob TEXT
+);
 CREATE TABLE IF NOT EXISTS journals(
     id TEXT PRIMARY KEY, notebook TEXT NOT NULL, base TEXT, blob TEXT NOT NULL
 );
@@ -281,6 +286,7 @@ class RevisionStore:
     def _references(self, db):
         refs = {r[0] for r in db.execute("SELECT document_blob FROM revisions UNION SELECT blob FROM journals")}
         refs.update(r[0] for r in db.execute("SELECT original_blob FROM revisions WHERE original_blob IS NOT NULL"))
+        refs.update(r[0] for r in db.execute("SELECT request_blob FROM attempts UNION SELECT record_blob FROM attempts WHERE record_blob IS NOT NULL"))
         return refs
 
     def integrity(self):

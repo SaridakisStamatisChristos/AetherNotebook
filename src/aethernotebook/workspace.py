@@ -14,6 +14,17 @@ class Workspace(NotebookService):
         super().__init__(limits)
         self.store = RevisionStore(root,limits=limits)
         self.root = self.store.root
+        from .environments import EnvironmentRegistry
+        from .trust import ApprovalRegistry
+        from .provenance import ExecutionOwner, ExecutionHistory
+        import threading
+        self.environments = EnvironmentRegistry()
+        self._approvals = ApprovalRegistry()
+        self._owner = ExecutionOwner(self.root)
+        self.executions = ExecutionHistory(self.store)
+        self._queues = {}
+        self._session_notebooks = {}
+        self._runtime_lock = threading.RLock()
 
     @classmethod
     def open(cls,root,*,limits=Limits()):
@@ -65,3 +76,128 @@ class Workspace(NotebookService):
         data = export_bytes(self.document(revision_id),limits=self.limits)
         atomic_write(Path(path),data)
         return Path(path)
+
+    def approve_execution(self,revision_id,*,environment="local-python",mode="interactive",allow_code_execution=False):
+        if allow_code_execution is not True:
+            raise ContractError("explicit code execution approval required")
+        revision,doc=self.store.read(revision_id)
+        if self.store.head(doc.notebook_id)!=revision_id:
+            raise ConflictError("approval must bind the current revision; restore first")
+        env=self.environments.approve(environment,allow_probe=True,limits=self.limits)
+        return self._approvals.issue(revision,env,self.root,mode,allow_code_execution=True)
+
+    def _approved(self,revision_id,approval,mode):
+        revision,doc=self.store.read(revision_id)
+        if self.store.head(doc.notebook_id)!=revision_id:
+            raise ConflictError("revision changed; renew approval")
+        return doc,self._approvals.validate(approval,revision,self.root,mode)
+
+    def _ensure_owner(self):
+        if self._owner.handle is None:
+            self._owner.acquire()
+            try: self.executions.recover_unfinished(self._owner)
+            except BaseException:
+                self._owner.close()
+                raise
+
+    def start_session(self,revision_id,approval):
+        from .kernels import KernelSession, KernelFailure
+        from .queueing import ExecutionQueue
+        with self._runtime_lock:
+            doc,env=self._approved(revision_id,approval,"interactive")
+            if len(self._queues)>=self.limits.live_kernels:
+                raise KernelFailure("live kernel limit reached")
+            self._ensure_owner()
+            session=KernelSession(env,self.root/"workspace",limits=self.limits).start()
+            queue=ExecutionQueue(session,on_submit=lambda req:self.executions.submit(session.id,req),
+                                 on_start=self.executions.start,on_finish=self.executions.finish)
+            self._queues[session.id]=queue
+            self._session_notebooks[session.id]=doc.notebook_id
+            return session.id
+
+    def _queue(self,session_id):
+        if session_id not in self._queues:
+            raise ContractError("unknown local session")
+        return self._queues[session_id]
+
+    def run_cell(self,session_id,revision_id,cell_id,approval,*,timeout=None):
+        from .execution import ExecutionRequest
+        with self._runtime_lock:
+            doc,env=self._approved(revision_id,approval,"interactive")
+            q=self._queue(session_id)
+            if self._session_notebooks[session_id]!=doc.notebook_id or q.session.environment.fingerprint!=env.fingerprint:
+                raise ContractError("session does not match approved notebook/environment")
+            cell=next((c for c in doc.ordered_cells if c.id==cell_id),None)
+            if cell is None: raise ContractError("unknown cell")
+            request=ExecutionRequest.for_cell(revision_id,cell,q.session.epoch,
+                                              timeout=self.limits.cell_timeout if timeout is None else timeout)
+            return q.submit(request,allow_code_execution=True)
+
+    def session_status(self,session_id):
+        q=self._queue(session_id)
+        return {**q.status(),"session_id":session_id,"alive":q.session.is_alive(),
+                "notebook_id":self._session_notebooks[session_id]}
+
+    def interrupt(self,session_id,request_id):
+        return self._queue(session_id).cancel(request_id)
+
+    def restart_session(self,session_id):
+        with self._runtime_lock:
+            self._queues[session_id]=self._queue(session_id).restart()
+            return self.session_status(session_id)
+
+    def shutdown_session(self,session_id):
+        with self._runtime_lock:
+            self._queue(session_id).close()
+            del self._queues[session_id]
+            del self._session_notebooks[session_id]
+
+    def clear_display(self,session_id,cell_id):
+        q=self._queue(session_id)
+        with q.session._execution_lock:
+            if hasattr(q.session,"projection"): q.session.projection.clear(cell_id)
+
+    def output_status(self,revision_id,session_id=None):
+        doc=self.document(revision_id)
+        history=self.executions.history(doc.notebook_id,session_id)
+        epoch=self._queues[session_id].session.epoch if session_id in self._queues else None
+        latest={}
+        sequence=[]
+        for item in history:
+            req=item["request"]
+            if item["record"]:
+                latest[req["cell_id"]]=item
+                if req["epoch"]==epoch and item["state"] not in ("cancelled","kernel_lost"):
+                    sequence.append(req["cell_id"])
+        order=[c.id for c in doc.ordered_cells if c.kind=="code"]
+        results=[]
+        for cell in doc.ordered_cells:
+            item=latest.get(cell.id)
+            if not item:
+                results.append({"cell_id":cell.id,"badge":"historical" if cell.imported_outputs else "not_run",
+                                "outputs":cell.imported_outputs})
+                continue
+            request=item["request"]
+            previous=self.document(request["revision_id"])
+            stale=epoch is None or request["epoch"]!=epoch or previous.source_digest!=doc.source_digest
+            record=item["record"]
+            outputs=record["outputs"]
+            if not stale and session_id in self._queues:
+                q=self._queues[session_id]
+                with q.session._execution_lock:
+                    if hasattr(q.session,"projection"): outputs=q.session.projection.outputs(cell.id)
+            results.append({"cell_id":cell.id,"badge":"stale" if stale else "current","state":item["state"],
+                            "request_id":request["id"],"outputs":outputs,
+                            "source_digest":request["source_digest"],"omitted_events":record["omitted_events"]})
+        return {"cells":results,"execution_sequence":sequence,
+                "out_of_order":sequence!=order[:len(sequence)] or len(set(sequence))!=len(sequence),
+                "reproducible":False}
+
+    def close(self):
+        with self._runtime_lock:
+            for sid in list(self._queues):
+                self.shutdown_session(sid)
+            self._owner.close()
+
+    def __enter__(self): return self
+    def __exit__(self,*args): self.close()

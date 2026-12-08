@@ -13,7 +13,7 @@ Source: [Master handoff](MASTER_HANDOFF_V1.md). Each package status is its weake
 | B2 | Correlated execution protocol | B1 | IMPLEMENTED_UNVERIFIED | test_b2.py, real protocol and synthetic correlation; CI pending |
 | B3 | Interrupt, timeout, cancellation and death | B2 | IMPLEMENTED_UNVERIFIED | test_b3.py; native lifecycle scoped CI pending |
 | B4 | Output event reducer and quota control | B2,B3 | IMPLEMENTED_UNVERIFIED | test_b4.py; real displays, plot, batching, quota tests pending |
-| B5 | Interactive execution provenance and staleness | B1–B4,A4 | OPEN | None |
+| B5 | Interactive execution provenance and staleness | B1–B4,A4 | IMPLEMENTED_UNVERIFIED | test_b5.py; history/staleness/recovery scoped CI pending |
 | C1 | Frozen run plans and declared parameters | A4,B5 | OPEN | None |
 | C2 | Fresh-kernel run-all engine | C1,B1–B4 | OPEN | None |
 | C3 | Environment and input provenance | C1,C2 | OPEN | None |
