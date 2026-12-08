@@ -102,7 +102,7 @@ def render_output(output,*,limits=Limits()):
         if mime in data:
             try: fragments.append(_image(data[mime],mime,limits));break
             except ContractError: fragments.append('<p>Blocked invalid or unsupported '+esc(mime)+'</p>')
-    numeric="application/vnd.aether.numeric+json"
+    numeric="application/vnd.aethernotebook.numeric+json"
     for mime in ("application/json",numeric):
         if mime in data:
             try:fragments.append(_json(data[mime],limits))
