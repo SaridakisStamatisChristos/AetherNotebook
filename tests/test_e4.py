@@ -1,4 +1,4 @@
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright,expect
 from aethernotebook.workbench import WorkbenchServer
 from aethernotebook import Workspace
 from aethernotebook.store import IntegrityError
@@ -23,7 +23,7 @@ def test_browser_draft_restart_recover_and_conflict(tmp_path):
             page.get_by_role("textbox",name="Cell 1 source").wait_for()
             assert page.get_by_role("textbox",name="Cell 1 source").input_value()=="saved source"
             page.get_by_role("button",name="Recover draft",exact=True).click()
-            assert page.get_by_role("textbox",name="Cell 1 source").input_value()=="unsaved α"
+            expect(page.get_by_role("textbox",name="Cell 1 source")).to_have_value("unsaved α")
             page.get_by_role("button",name="Save revision").click();page.get_by_text("Revision saved.",exact=True).wait_for()
             head=server.app.w.store.head(notebook)
             assert server.app.w.document(head).ordered_cells[0].source=="unsaved α"

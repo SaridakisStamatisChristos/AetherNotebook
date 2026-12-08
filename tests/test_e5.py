@@ -29,9 +29,9 @@ def test_browser_gallery_plot_interrupt_and_staleness(tmp_path):
         page.get_by_role("button",name="Run all",exact=True).click()
         page.locator(".cell").first.frame_locator("iframe.output").get_by_text("started",exact=False).wait_for(timeout=60000)
         page.get_by_role("textbox",name="Cell 1 source").fill("changed while running")
-        page.locator(".output-badge").get_by_text("stale",exact=False).wait_for()
+        page.locator(".output-badge").filter(has_text="stale").wait_for()
         page.get_by_role("button",name="Interrupt",exact=True).click()
-        page.locator("#batch-state").get_by_text("interrupted",exact=False).wait_for(timeout=60000)
+        page.locator("#batch-state").filter(has_text="interrupted").wait_for(timeout=60000)
         assert not external
         page.set_viewport_size({"width":700,"height":900})
         assert page.get_by_role("textbox",name="Cell 1 source").is_visible()

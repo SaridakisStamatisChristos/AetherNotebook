@@ -45,7 +45,7 @@ async function refreshList(){const list=await api("list");$("documents").replace
 async function adopt(doc){resetDraft();model=doc;sessionStorage.setItem("aether-last-notebook",doc.notebook_id);cells=copy(doc.cells);selected=cells[0]?.id||null;dirty=false;undoStack=[];redoStack=[];$("dirty").textContent="Saved";render();await refreshList();if(typeof onAdopt==="function")await onAdopt();}
 function mayLeave(){return !dirty||confirm("Leave unsaved draft? Saved revision remains unchanged.");}
 async function save(){
-  if(!model||busy)return;busy=true;updateButtons();clearTimeout(journalTimer);await journalPending;
+  if(!model||busy)return;busy=true;notice("Saving revision…");updateButtons();clearTimeout(journalTimer);await journalPending;
   const snapshot=copy(cells),draft=draftId,revision=model.revision.id;
   try{const doc=await api("save",{revision,cells:snapshot,draft_id:draft});
     if(JSON.stringify(snapshot)!==JSON.stringify(cells)){resetDraft();model=doc;mark();notice("Revision saved; newer draft changes remain.");}
