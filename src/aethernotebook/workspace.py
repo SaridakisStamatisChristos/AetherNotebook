@@ -245,3 +245,12 @@ class Workspace(NotebookService):
     def export(self,revision_id,path,*,format="ipynb",run_id=None):
         from .publication import export
         return export(self,revision_id,path,format=format,run_id=run_id)
+
+
+    def export_bundle(self,run_id,path):
+        from .bundles import export_bundle
+        return export_bundle(self,run_id,path)
+
+    def import_bundle(self,path):
+        from .bundles import import_bundle,read_bundle
+        return import_bundle(self,read_bundle(path,limits=self.limits))

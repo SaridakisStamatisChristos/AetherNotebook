@@ -28,6 +28,9 @@ def parser():
     s = sub("restore"); s.add_argument("revision"); s.add_argument("--expected-head",required=True)
     s = sub("search"); s.add_argument("revision"); s.add_argument("query")
     s = sub("export"); s.add_argument("revision"); s.add_argument("path"); s.add_argument("--format",choices=["ipynb","raw","py","html"],default="ipynb"); s.add_argument("--run-id")
+    s = sub("bundle"); s.add_argument("run_id"); s.add_argument("path")
+    sub("verify-bundle").add_argument("path")
+    sub("import-bundle").add_argument("path")
     return p
 
 def main(argv=None):
@@ -37,6 +40,10 @@ def main(argv=None):
             result = NotebookService().doctor()
             print(json.dumps(result,indent=2,ensure_ascii=True))
             return 0 if result["kernel_available"] and result["asset_available"] else 5
+        if a.command == "verify-bundle":
+            from .bundles import verify_bundle,read_bundle
+            print(json.dumps(verify_bundle(read_bundle(a.path)),indent=2))
+            return 0
         w = Workspace.open(a.project)
         if a.command == "new": result = asdict(w.new(a.notebook_id))
         elif a.command == "import": result = asdict(w.import_notebook(a.path,notebook_id=a.notebook_id))
@@ -51,6 +58,8 @@ def main(argv=None):
         elif a.command == "restore": result = asdict(w.restore(a.revision,expected_head=a.expected_head))
         elif a.command == "search": result = w.search(a.revision,a.query)
         elif a.command == "export": result = w.export(a.revision,a.path,format=a.format,run_id=a.run_id)
+        elif a.command == "bundle": result = w.export_bundle(a.run_id,a.path)
+        elif a.command == "import-bundle": result = w.import_bundle(a.path)
         print(json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False))
         return 0
     except (ContractError,OSError) as exc:
