@@ -32,7 +32,7 @@ Source: [Master handoff](MASTER_HANDOFF_V1.md). Each package status is its weake
 | F1 | End-to-end scientific and interchange verification | E5,D5 | IMPLEMENTED_UNVERIFIED | Native and criterion-level qualification pending |
 | F2 | Security, recovery and resource adversarial qualification | F1,B3,D5 | IMPLEMENTED_UNVERIFIED | Native and criterion-level qualification pending |
 | F3 | Native packaging and offline qualification machinery | F1,F2,A1 | IMPLEMENTED_UNVERIFIED | Native and criterion-level qualification pending |
-| F4 | Performance, documentation and rights | F1–F3 | OPEN | None |
+| F4 | Performance, documentation and rights | F1–F3 | IMPLEMENTED_UNVERIFIED | Benchmark and graphical evidence workflow pending observed output |
 | F5 | Exact-SHA mandatory release gate | F1–F4 | OPEN | None |
 | G1 | Editor language services | F5 | OPEN | None |
 | G2 | Completion, inspection and variable exploration | G1,B5 | OPEN | None |

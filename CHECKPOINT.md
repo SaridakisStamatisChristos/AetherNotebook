@@ -12,3 +12,6 @@ Adversarial path/ZIP/strict JSON regression, restore original provenance correct
 Native wheelhouse acquisition, no-index install into isolated venv, outside-checkout tests, SHA-256 manifests, scoped development workflow and inactive manual four-platform matrix defined. Final matrix enabled only at F5. Native proof pending.
 
 - Browser save feedback and asynchronous journal assertion corrected; verification pending.
+
+## F4 increment
+Added eight measured benchmark workloads, actual Chromium/oscillator evidence capture and preliminary graphical architecture README, rights notices. CI acquisition pending. No screenshot or speed claim before observation.
