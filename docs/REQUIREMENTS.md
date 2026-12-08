@@ -28,7 +28,7 @@ Source: [Master handoff](MASTER_HANDOFF_V1.md). Each package status is its weake
 | E2 | Interactive execution controls and outputs | E1,B1–B5,D2 | IMPLEMENTED_UNVERIFIED | test_e2.py; real interactive browser state/restart and output evidence; further flows at E5 |
 | E3 | Research plan, replay and artifact UI | E1,C1–C4,D5 | IMPLEMENTED_UNVERIFIED | test_e3.py; explicit frozen plans, uploaded declared input, clean runs, replay and download |
 | E4 | Autosave, history, recovery and project management | E1,E2,D3,A4 | IMPLEMENTED_UNVERIFIED | test_e4.py; durable journals, explicit recovery/restore, CAS conflict and artifact explorer |
-| E5 | Guided scientific examples and workstation gate | E1–E4,C5 | OPEN | None |
+| E5 | Guided scientific examples and workstation gate | E1–E4,C5 | IMPLEMENTED_UNVERIFIED | test_e5.py; all 18 editable installed examples, searchable gallery and integrated workflows |
 | F1 | End-to-end scientific and interchange verification | E5,D5 | OPEN | None |
 | F2 | Security, recovery and resource adversarial qualification | F1,B3,D5 | OPEN | None |
 | F3 | Native packaging and offline qualification machinery | F1,F2,A1 | OPEN | None |

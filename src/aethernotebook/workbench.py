@@ -142,6 +142,14 @@ class Workbench:
             with w.store._connect() as db:
                 if p["sha256"] not in w.store._references(db):raise ContractError("unknown managed artifact")
             return Download(w.store.get_blob(p["sha256"]),"application/octet-stream","artifact-"+p["sha256"]+".bin")
+        if action=="gallery-list":
+            from .gallery import catalog
+            return {"examples":catalog()}
+        if action=="gallery-open":
+            from .gallery import open_example
+            r,defaults=open_example(w,p["id"])
+            return {"document":self.document(r.id),"parameters_json":canonical(defaults["parameters"]).decode("utf-8"),
+                    "inputs":[a.to_dict() for a in defaults["inputs"]],"seed":defaults["seed"]}
         raise ContractError("unknown workbench action")
     def close(self):
         self.research.close()
