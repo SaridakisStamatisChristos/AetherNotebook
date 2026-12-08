@@ -10,7 +10,7 @@ Source: [Master handoff](MASTER_HANDOFF_V1.md). Each package status is its weake
 | A4 | Atomic revision store and workspace | A2,A3 | IMPLEMENTED_UNVERIFIED | test_a4.py; scoped CI pending; recovery/backup scope review required |
 | A5 | Shared SDK/CLI editing and inspection | A1–A4 | IMPLEMENTED_UNVERIFIED | test_a5.py; installed SDK/CLI parity pending |
 | B1 | Interpreter approval and supervised kernel lifecycle | A5 | IMPLEMENTED_UNVERIFIED | test_b1.py; real kernel CI pending |
-| B2 | Correlated execution protocol | B1 | OPEN | None |
+| B2 | Correlated execution protocol | B1 | IMPLEMENTED_UNVERIFIED | test_b2.py, real protocol and synthetic correlation; CI pending |
 | B3 | Interrupt, timeout, cancellation and death | B2 | OPEN | None |
 | B4 | Output event reducer and quota control | B2,B3 | OPEN | None |
 | B5 | Interactive execution provenance and staleness | B1–B4,A4 | OPEN | None |
