@@ -1,6 +1,4 @@
 # Development checkpoint — 2026-12-08
 
 Origin main: a2959b19bacf598e2af3be87ed094d64b0f210b0. Branch: feature/notebook-workstation.
-A1–A3 implementation present; no package promoted yet. A1-001 packaging failure preserved; repaired source 177435cece121a80089b602804a503cf98cd203a, scoped run 48092541154 in progress when observed. A2: immutable document contracts; A3: inert v4 importer/exporter, legacy IDs, raw bytes and base64 validation. Next A4 revision store, after reviewing scoped results. A4–F5 and G–L remain OPEN. Master handoff blob e5ea1ae5b93c4dbae5bed810c0aed39f1da00ac1 exactly matches uploaded bytes. No merge/tag or G–L execution.
-
-A1-002: installed-wheel smoke passed, 9 tests passed/1 failed (diagnostic unexpectedly spawned uname). Repaired diagnostic, no test weakening; pending CI.
+A1–A4 implementation present; acceptance review pending. A1 packaging and diagnostic subprocess failures preserved and repaired (source d80698f35b89808e5bf5e57c98ac3b9e0f440d1f); CI pending. A4 SQLite revision store, CAS, journal, atomic blobs, backup and fault tests. Next A5 SDK and CLI, then Campaign A gate. A5–F5 and G–L remain OPEN. Exact master specification preserved. No merge/tag or G–L execution.
