@@ -33,7 +33,7 @@ def contained(root, relative):
         raise ContractError("managed path must be normalized and relative")
     path = root
     for part in posix.parts:
-        if ":" in part or part.rstrip(" .") != part or PureWindowsPath(part).is_reserved():
+        if any(c in part for c in ':<>|"?*') or part.rstrip(" .") != part or PureWindowsPath(part).is_reserved():
             raise ContractError("nonportable managed path")
         path = path / part
         if path.is_symlink() or (hasattr(path, "is_junction") and path.is_junction()):
@@ -182,7 +182,7 @@ class RevisionStore:
             return [(r["notebook"],r["revision"]) for r in
                     db.execute("SELECT * FROM heads ORDER BY notebook")]
 
-    def save(self, document, *, expected_head, original=None, fault=lambda stage: None):
+    def save(self, document, *, expected_head, original=None, inherit_original=True, fault=lambda stage: None):
         doc = NotebookDocument.from_dict(document.to_dict(), limits=self.limits)
         if original is not None and type(original) is not bytes:
             raise ContractError("original notebook must be bytes")
@@ -196,7 +196,7 @@ class RevisionStore:
             blob = self._put(canonical(doc.to_dict()), fault)
             if original is not None:
                 original_blob = self._put(original, fault)
-            elif head:
+            elif head and inherit_original:
                 original_blob = db.execute("SELECT original_blob FROM revisions WHERE id=?", (head,)).fetchone()[0]
             else:
                 original_blob = None
@@ -252,7 +252,7 @@ class RevisionStore:
 
     def restore(self, revision_id, *, expected_head):
         _, doc = self.read(revision_id)
-        return self.save(doc, expected_head=expected_head, original=self.original(revision_id))
+        return self.save(doc, expected_head=expected_head, original=self.original(revision_id), inherit_original=False)
 
     def autosave(self, draft_id, doc, *, base_revision):
         check_id(draft_id)

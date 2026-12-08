@@ -248,7 +248,8 @@ def serve(root,*,port=0,open_browser=True,interpreters=()):
         if not sep:raise ContractError("interpreter registration must be NAME=PATH")
         workspace.environments.register(name,path)
     with WorkbenchServer(root,port=port,workspace=workspace) as server:
-        print("AetherNotebook local workbench: "+server.url,flush=True)
+        print("AetherNotebook local workbench: "+server.origin,flush=True)
+        if not open_browser: print("Private launch URL (do not share): "+server.url,flush=True)
         print("Approved Python executes with your local permissions; not sandboxed. Ctrl+C to stop.",flush=True)
         if open_browser:webbrowser.open(server.url)
         try:

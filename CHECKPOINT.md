@@ -4,3 +4,6 @@ Branch feature/notebook-workstation; origin main a2959b19bacf598e2af3be87ed094d6
 
 ## F1 increment
 Added explicit CLI clean execution, fresh replay, comparison, gallery and run inspection; actual subprocess CLI/SDK roundtrip and deterministic random source identity tests. Corrected numeric MIME identifier consistency. Native qualification remains pending.
+
+## F2 increment
+Adversarial path/ZIP/strict JSON regression, restore original provenance correction, clean-run counter leak prevention, capability handling and threat model committed. Qualification pending.

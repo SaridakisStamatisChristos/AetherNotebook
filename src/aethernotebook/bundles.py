@@ -25,7 +25,7 @@ def _safe_name(name):
     if type(name) is not str or len(name.encode("utf-8"))>240 or "\\" in name or "\x00" in name:
         raise IntegrityError("unsafe archive entry")
     parts=name.split("/")
-    if any(not p or p in (".","..") or ":" in p or p.rstrip(" .")!=p or PureWindowsPath(p).is_reserved() for p in parts):
+    if any(not p or p in (".","..") or any(c in p for c in ':<>|"?*') or p.rstrip(" .")!=p or PureWindowsPath(p).is_reserved() for p in parts):
         raise IntegrityError("unsafe archive path")
     return name
 

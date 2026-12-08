@@ -102,6 +102,8 @@ class RunHistory:
 
 def run_clean(w,plan,approval,*,interrupt=None,on_event=None):
     doc,env=validate_plan(w,plan,approval)
+    original=w.store.original(plan.revision_id)
+    original_hash=sha256(original) if original is not None else None
     with w._runtime_lock:
         if len(w._queues)+w._clean_active>=w.limits.live_kernels:
             raise KernelFailure("live kernel limit reached")
@@ -115,8 +117,6 @@ def run_clean(w,plan,approval,*,interrupt=None,on_event=None):
     staged=[]
     final_inputs=[]
     environment_end=None
-    original=w.store.original(plan.revision_id)
-    original_hash=sha256(original) if original is not None else None
     bootstrap=None
     diagnostic=None
     attempted={}
