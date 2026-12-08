@@ -5,7 +5,7 @@ Source: [Master handoff](MASTER_HANDOFF_V1.md). Each package status is its weake
 | ID | Name | Dependencies | State | Evidence |
 |---|---|---|---|---|
 | A1 | Installable architecture and capability diagnostics | — | IMPLEMENTED_UNVERIFIED | Pending scoped installed-wheel CI; full dependency inventory not yet qualified. |
-| A2 | Typed notebook, cell and revision model | A1 | OPEN | None |
+| A2 | Typed notebook, cell and revision model | A1 | IMPLEMENTED_UNVERIFIED | test_a2.py; scoped CI pending |
 | A3 | Standards-compatible inert import and export | A2 | OPEN | None |
 | A4 | Atomic revision store and workspace | A2,A3 | OPEN | None |
 | A5 | Shared SDK/CLI editing and inspection | A1–A4 | OPEN | None |
