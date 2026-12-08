@@ -18,8 +18,11 @@ from .workspace import Workspace
 ASSETS={"/":("index.html","text/html; charset=utf-8"),"/base.css":("base.css","text/css; charset=utf-8"),"/app.js":("app.js","application/javascript; charset=utf-8")}
 CSP="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src data: 'self'; frame-src 'self' about:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
+def revision_json(revision):
+    return {**asdict(revision),"parent_ids":list(revision.parent_ids)}
+
 def project_document(revision,doc):
-    return {"revision":asdict(revision),"notebook_id":doc.notebook_id,"cells":[{"id":c.id,"kind":c.kind,"source":c.source} for c in doc.ordered_cells]}
+    return {"revision":revision_json(revision),"notebook_id":doc.notebook_id,"cells":[{"id":c.id,"kind":c.kind,"source":c.source} for c in doc.ordered_cells]}
 
 def compose_document(base,cells,limits,prior=None):
     """Client edits only source projection; preserve original typed metadata server-side."""
@@ -124,7 +127,7 @@ class Workbench:
         if action=="draft-discard":
             if p.get("confirmed") is not True:raise ContractError("explicit discard required")
             w.store.discard_draft(p["draft_id"]);return {"discarded":True}
-        if action=="history":return {"revisions":[asdict(x) for x in w.history(p["notebook"])]}
+        if action=="history":return {"revisions":[revision_json(x) for x in w.history(p["notebook"])]}
         if action=="revision-diff":return w.diff(p["before"],p["after"])
         if action=="revision-restore":
             if p.get("confirmed") is not True:raise ContractError("explicit restore required")

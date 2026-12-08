@@ -15,7 +15,8 @@ def test_local_api_security_and_conflicts(tmp_path):
         for kw in [{"origin":"http://evil.invalid"},{"token":"bad"},{"host":"evil.invalid"}]:
             with pytest.raises(urllib.error.HTTPError) as e:request(server,"new",{},**kw)
             assert e.value.code==403
-        a=request(server,"new",{})
+        try:a=request(server,"new",{})
+        except urllib.error.HTTPError as exc:pytest.fail(exc.read().decode())
         draft=a["cells"];draft[0]["source"]="a=2\nprint(a)"
         b=request(server,"save",{"revision":a["revision"]["id"],"cells":draft})
         assert server.app.w.document(b["revision"]["id"]).ordered_cells[0].source=="a=2\nprint(a)"
