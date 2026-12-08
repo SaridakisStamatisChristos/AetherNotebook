@@ -67,7 +67,8 @@ class Workspace(NotebookService):
         return self.store.history(notebook_id)
 
     def diff(self,before,after):
-        return diff_documents(self.document(before),self.document(after))
+        from .documents import revision_comparison
+        return revision_comparison(self,before,after)
 
     def search(self,revision_id,query):
         return search_document(self.document(revision_id),query)

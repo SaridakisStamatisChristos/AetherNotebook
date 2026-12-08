@@ -86,3 +86,42 @@ def search_document(document, query):
             for c in document.ordered_cells
             for i,line in enumerate(c.source.splitlines(),1)
             if query in line]
+
+
+def bounded_source_diff(before,after,*,max_lines=2000,max_chars=131072):
+    """Bound quadratic diff work; exact source remains in original revisions."""
+    import difflib
+    from .canonical import sha256
+    a=before.splitlines(keepends=True); b=after.splitlines(keepends=True)
+    if (len(before)+len(after)>max_chars or len(a)+len(b)>max_lines or
+        max((len(x) for x in a+b),default=0)>8192):
+        return {"truncated":True,"reason":"diff presentation budget exceeded",
+                "before_sha256":sha256(before.encode()),"after_sha256":sha256(after.encode()),
+                "before_lines":len(a),"after_lines":len(b),"unified":[]}
+    return {"truncated":False,"unified":list(difflib.unified_diff(a,b,fromfile="before",tofile="after",lineterm=""))}
+
+def revision_comparison(workspace,before,after):
+    a=workspace.document(before); b=workspace.document(after)
+    report=diff_documents(a,b)
+    left={c.id:c for c in a.ordered_cells};right={c.id:c for c in b.ordered_cells}
+    counts={}
+    # Historical records are never current outputs for a historical revision.
+    attempts=workspace.executions.history(a.notebook_id)
+    def side(c,revision):
+        if c is None:return None
+        matching=[x for x in attempts if x["request"]["revision_id"]==revision and
+                  x["request"]["cell_id"]==c.id and x["record"] is not None]
+        return {"id":c.id,"kind":c.kind,"source":c.source,"source_digest":c.source_digest,
+                "imported_outputs":c.imported_outputs,"imported_provenance":"historical_unverified",
+                "attempts":[{"request_id":x["request"]["id"],"state":x["state"],
+                "output_digest":x["record"]["output_digest"],"outputs":x["record"]["outputs"],
+                "badge":"historical","epoch":x["request"]["epoch"]} for x in matching[-5:]]}
+    for change in report["cells"]:
+        key=change["id"]
+        for flag in change["changes"]:counts[flag]=counts.get(flag,0)+1
+        x=left.get(key);y=right.get(key)
+        change["source_diff"]=bounded_source_diff(x.source if x else "",y.source if y else "")
+        change["left"]=side(x,before);change["right"]=side(y,after)
+    report["summary"]=counts
+    report["before_revision"]=before;report["after_revision"]=after
+    return report
