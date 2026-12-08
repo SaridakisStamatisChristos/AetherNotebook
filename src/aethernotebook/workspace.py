@@ -201,3 +201,22 @@ class Workspace(NotebookService):
 
     def __enter__(self): return self
     def __exit__(self,*args): self.close()
+
+    def declare_input(self,name,path):
+        from .plans import declare_input
+        return declare_input(self.store,name,path)
+
+    def declare_input_bytes(self,name,data):
+        from .plans import declare_input_bytes
+        return declare_input_bytes(self.store,name,data)
+
+    def freeze_plan(self,revision_id,approval,*,parameters=None,inputs=(),seed=None,
+                    cell_timeout=None,run_timeout=3600,error_policy="stop"):
+        from .plans import RunPlan,validate_plan
+        doc,env=self._approved(revision_id,approval,"clean")
+        plan=RunPlan(revision_id,doc.source_digest,env.fingerprint,
+                     [c.id for c in doc.ordered_cells if c.kind=="code"],
+                     parameters,inputs,seed,self.limits.cell_timeout if cell_timeout is None else cell_timeout,
+                     run_timeout,error_policy,limits=self.limits)
+        validate_plan(self,plan,approval)
+        return plan
