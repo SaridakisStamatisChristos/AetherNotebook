@@ -5,3 +5,7 @@ B1 uses Jupyter KernelManager and an in-memory program-generated Python KernelSp
 ## Correlation and cancellation
 
 Each exact source snapshot binds a revision, cell, epoch, timeout and request ID. Shell reply and parent-correlated IOPub idle are both required, regardless of arrival order. Unrelated or stale messages count as orphan traffic, never output of the next cell. The queue serializes requests per kernel, bounds pending items, and produces explicit terminal records. Cancellation of a queued request prevents dispatch; an active interrupt uses Jupyter's supported signal path, waits bounded grace and escalates to managed shutdown. Timeouts use monotonic deadlines. Restart creates a new epoch without replay. A normal terminal record is not proof of exactly-once execution, rollback, or complete dependency capture.
+
+## Output projection
+
+Output events are recorded as immutable canonical bytes; the separate reducer updates the current session projection. Deferred clear waits for the next admitted output, display updates modify all registered targets for the matching epoch, and a previous terminal record is never rewritten. Unknown display updates are counted as orphan events. Unsupported comms are inert. Application retention has per-execution byte/event limits and per-session output bounds; omitted or malformed data is explicit and exact replay is not claimed for truncated records. These caps cannot bound memory already allocated by Jupyter transport or the arbitrary kernel process.

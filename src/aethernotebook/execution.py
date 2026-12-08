@@ -80,6 +80,12 @@ def execute(session,request,*,allow_code_execution=False,interrupt=None,on_event
         begin=time.monotonic()
         msg_id=None
         correlation=None
+        from .outputs import OutputReducer
+        if not hasattr(session,"projection"):
+            session.projection=OutputReducer(session.epoch,limits=session.limits)
+        projection=session.projection
+        projection.begin(request.cell_id)
+        initial_omitted=projection.omitted
         state="protocol_error"
         diagnostic=None
         interrupt_state=None
@@ -116,8 +122,10 @@ def execute(session,request,*,allow_code_execution=False,interrupt=None,on_event
                         continue
                     previous=len(correlation.events)
                     correlation.accept(channel,message,session.epoch)
-                    if on_event and len(correlation.events)>previous:
-                        on_event(strict_loads(correlation.events[-1]))
+                    if len(correlation.events)>previous:
+                        event=strict_loads(correlation.events[-1])
+                        projection.apply(request.cell_id,event,session.epoch)
+                        if on_event: on_event(event)
                 if correlation.protocol_error:
                     state="protocol_error"
                     diagnostic=correlation.protocol_error
@@ -132,9 +140,10 @@ def execute(session,request,*,allow_code_execution=False,interrupt=None,on_event
             session.close()
         if correlation is None:
             correlation=Correlation(msg_id,session.epoch,limits=session.limits)
-        if correlation.omitted:
+        omitted=correlation.omitted+projection.omitted-initial_omitted
+        if omitted:
             diagnostic=(diagnostic+"; " if diagnostic else "")+"output retention truncated"
         return ExecutionRecord(request,session.id,msg_id,state,started,utc_now(),time.monotonic()-begin,
                                correlation.shell.get("execution_count") if correlation.shell else None,
-                               tuple(correlation.events),canonical(correlation.basic_outputs()),
-                               correlation.omitted,correlation.orphans,correlation.unsupported,diagnostic)
+                               tuple(correlation.events),canonical(projection.outputs(request.cell_id)),
+                               omitted,correlation.orphans,correlation.unsupported,diagnostic)
