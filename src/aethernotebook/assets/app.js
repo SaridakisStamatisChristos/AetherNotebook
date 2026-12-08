@@ -42,9 +42,16 @@ function render(){
   if(typeof refreshOutputs==="function")refreshOutputs();
 }
 async function refreshList(){const list=await api("list");$("documents").replaceChildren(control("option","Select…"));$("documents").firstChild.value="";for(const n of list.notebooks){const opt=control("option",n.id.slice(0,20));opt.value=n.revision;opt.selected=model&&n.id===model.notebook_id;$("documents").append(opt);}}
-async function adopt(doc){model=doc;sessionStorage.setItem("aether-last-notebook",doc.notebook_id);cells=copy(doc.cells);selected=cells[0]?.id||null;dirty=false;undoStack=[];redoStack=[];$("dirty").textContent="Saved";render();await refreshList();if(typeof onAdopt==="function")await onAdopt();}
+async function adopt(doc){resetDraft();model=doc;sessionStorage.setItem("aether-last-notebook",doc.notebook_id);cells=copy(doc.cells);selected=cells[0]?.id||null;dirty=false;undoStack=[];redoStack=[];$("dirty").textContent="Saved";render();await refreshList();if(typeof onAdopt==="function")await onAdopt();}
 function mayLeave(){return !dirty||confirm("Leave unsaved draft? Saved revision remains unchanged.");}
-async function save(){if(!model)return;busy=true;updateButtons();const snapshot=copy(cells);try{const doc=await api("save",{revision:model.revision.id,cells:snapshot});if(JSON.stringify(snapshot)!==JSON.stringify(cells)){model=doc;mark();notice("Revision saved; newer draft changes remain.");}else{await adopt(doc);notice("Revision saved.");}}finally{busy=false;updateButtons();}}
+async function save(){
+  if(!model||busy)return;busy=true;updateButtons();clearTimeout(journalTimer);await journalPending;
+  const snapshot=copy(cells),draft=draftId,revision=model.revision.id;
+  try{const doc=await api("save",{revision,cells:snapshot,draft_id:draft});
+    if(JSON.stringify(snapshot)!==JSON.stringify(cells)){resetDraft();model=doc;mark();notice("Revision saved; newer draft changes remain.");}
+    else{await adopt(doc);notice("Revision saved.");}
+  }finally{busy=false;updateButtons();if(dirty)autosaveSchedule();}
+}
 function insert(kind){if(!model)return;change(()=>{const c={id:crypto.randomUUID(),kind,source:""};const i=cells.findIndex(x=>x.id===selected);cells.splice(i<0?cells.length:i+1,0,c);selected=c.id;});document.querySelector(".cell.selected textarea")?.focus();}
 $("new").onclick=guard(async()=>{if(mayLeave())await adopt(await api("new"));});
 $("documents").onchange=guard(async()=>{if($("documents").value&&mayLeave())await adopt(await api("open",{revision:$("documents").value}));});
@@ -104,7 +111,7 @@ $("approve").onclick=guard(approveInteractive);$("run-selected").onclick=guard(r
 $("interrupt").onclick=guard(async()=>{if(model){await api("interactive-interrupt",{revision:model.revision.id});await refreshOutputs();}});
 $("restart").onclick=guard(async()=>{if(model&&confirm("Restart kernel? Live Python variables are lost; saved evidence remains.")){await api("interactive-restart",{revision:model.revision.id});await refreshOutputs();}});
 $("shutdown").onclick=guard(async()=>{if(model&&confirm("Shut down this kernel?")){await api("interactive-shutdown",{revision:model.revision.id});await refreshOutputs();}});
-async function onAdopt(){runtime=null;invalidatePlan();await refreshOutputs();await refreshResearch();}
+async function onAdopt(){runtime=null;invalidatePlan();await refreshOutputs();await refreshResearch();await refreshHistory();}
 async function initialize(){
   await refreshList();
   const env=await api("environments");$("environment").replaceChildren();
@@ -164,4 +171,60 @@ async function download(format){if(!model)throw Error("Open a notebook first.");
   if(!r.ok)throw Error((await r.json()).error);const url=URL.createObjectURL(await r.blob());const a=document.createElement("a");a.href=url;a.download={"ipynb":"notebook.ipynb","py":"notebook.py","html":"aether-report.html","bundle":"aether-evidence.zip"}[format];a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
 for(const button of document.querySelectorAll("[data-download]"))button.onclick=guard(()=>download(button.dataset.download));
+
+
+
+let draftId=crypto.randomUUID(),journalTimer=null,journalPending=Promise.resolve();
+function resetDraft(){clearTimeout(journalTimer);draftId=crypto.randomUUID();$("journal-status").textContent="No unsaved journal";}
+function autosaveSchedule(){
+  clearTimeout(journalTimer);if(!model||busy)return;
+  const payload={revision:model.revision.id,cells:copy(cells),draft_id:draftId};
+  journalTimer=setTimeout(()=>{
+    journalPending=journalPending.catch(()=>{}).then(async()=>{
+      if(draftId!==payload.draft_id||busy)return;
+      try{const r=await api("draft-save",payload);$("journal-status").textContent=r.conflict?"Draft journal saved · head conflict":"Draft journal saved";}
+      catch(e){$("journal-status").textContent="Draft journal failed: "+e.message;notice(e.message,true);}
+    });
+  },400);
+}
+async function refreshHistory(){
+  if(!model)return;const notebook=model.notebook_id;
+  const [history,drafts]=await Promise.all([api("history",{notebook}),api("draft-list",{notebook})]);
+  if(!model||model.notebook_id!==notebook)return;
+  const select=$("historical-revision");select.replaceChildren(control("option","Select…"));select.firstChild.value="";
+  for(const r of history.revisions.slice().reverse()){const o=control("option",r.created_at+" · "+r.id.slice(0,12));o.value=r.id;select.append(o);}
+  const panel=$("drafts");panel.replaceChildren();
+  for(const d of drafts.drafts.filter(x=>x.id!==draftId)){
+    const row=document.createElement("div");row.className="draft-row";row.append(control("span","Recoverable draft "+d.id.slice(0,8)+" · base "+d.base_revision.slice(0,12)));
+    row.append(control("button","Recover draft",guard(async()=>{
+      if(!confirm("Recover this journal as a new unsaved editor draft? The saved head remains unchanged."))return;
+      clearTimeout(journalTimer);await journalPending;resetDraft();
+      const doc=await api("draft-recover",{notebook,draft_id:d.id,new_draft_id:draftId});
+      model=doc;cells=copy(doc.cells);selected=cells[0]?.id||null;undoStack=[];redoStack=[];dirty=true;$("dirty").textContent="Recovered unsaved draft";invalidatePlan();render();
+      $("journal-status").textContent="Recovered draft · explicit save required";await refreshHistory();
+    })));
+    row.append(control("button","Discard journal",guard(async()=>{if(confirm("Discard this specific recovery journal? Saved revisions remain.")){await api("draft-discard",{draft_id:d.id,confirmed:true});await refreshHistory();}})));panel.append(row);
+  }
+}
+$("compare-revision").onclick=guard(async()=>{
+  const before=$("historical-revision").value;if(!model||!before)throw Error("Select historical revision.");
+  const r=await api("revision-diff",{before,after:model.revision.id});const div=$("revision-comparison");div.replaceChildren(control("p",JSON.stringify(r.summary)));
+  for(const c of r.cells){const section=document.createElement("section");section.className="diff-row";section.append(control("h3",c.id+" · "+c.changes.join(", ")));
+    const columns=document.createElement("div");columns.className="diff-columns";
+    for(const [name,value] of [["Before",c.left],["After",c.right]]){const col=document.createElement("div");col.append(control("strong",name),control("pre",value?.source||"(absent)"));if(value?.attempts?.length)col.append(control("pre","Historical attempts: "+JSON.stringify(value.attempts.map(x=>({state:x.state,output_digest:x.output_digest,badge:x.badge})),null,2)));columns.append(col);}
+    section.append(columns,control("pre",c.source_diff.truncated?c.source_diff.reason:c.source_diff.unified.join("\n")));div.append(section);}
+});
+$("restore-revision").onclick=guard(async()=>{
+  const rev=$("historical-revision").value;if(!model||!rev)throw Error("Select historical revision.");if(dirty)throw Error("Save or preserve the unsaved draft before restoring.");
+  if(!confirm("Restore this historical document as a new descendant? Existing revisions remain."))return;
+  await adopt(await api("revision-restore",{revision:rev,expected_head:model.revision.id,confirmed:true}));notice("Historical content restored as a new revision.");
+});
+$("diagnostics").onclick=guard(async()=>{const r=await api("project-diagnostics");$("diagnostic-result").textContent=JSON.stringify(r,null,2);});
+$("artifacts").onclick=guard(async()=>{
+  const r=await api("artifact-list");const panel=$("artifact-list");panel.replaceChildren(control("p",r.total+" referenced artifacts; showing "+r.artifacts.length));
+  for(const a of r.artifacts){const row=document.createElement("div");row.className="draft-row";row.append(control("span",a.sha256+" · "+a.size+" B"),control("button","Download",guard(async()=>{
+    const r=await fetch("/api/artifact-download",{method:"POST",headers:{"Content-Type":"application/json","X-Aether-Token":token},body:JSON.stringify({sha256:a.sha256})});
+    if(!r.ok)throw Error((await r.json()).error);const url=URL.createObjectURL(await r.blob());const link=document.createElement("a");link.href=url;link.download="artifact-"+a.sha256+".bin";link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  })));panel.append(row);}
+});
 invalidatePlan();guard(initialize)();guard(refreshInputs)();setInterval(refreshOutputs,750);setInterval(refreshResearch,1000);

@@ -21,10 +21,12 @@ CSP="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'
 def project_document(revision,doc):
     return {"revision":asdict(revision),"notebook_id":doc.notebook_id,"cells":[{"id":c.id,"kind":c.kind,"source":c.source} for c in doc.ordered_cells]}
 
-def compose_document(base,cells,limits):
+def compose_document(base,cells,limits,prior=None):
     """Client edits only source projection; preserve original typed metadata server-side."""
     if type(cells) is not list or len(cells)>limits.cells:raise ContractError("invalid editor cells")
-    existing={c.id:c for c in base.ordered_cells};result=[]
+    existing={c.id:c for c in base.ordered_cells}
+    if prior is not None:existing.update({c.id:c for c in prior.ordered_cells})
+    result=[]
     for item in cells:
         require_fields(item,("id","kind","source"),("duplicate_of",))
         old=existing.get(item["id"]); original=old or existing.get(item.get("duplicate_of"))
@@ -43,6 +45,7 @@ def safe_frame(content):
 class Workbench:
     def __init__(self,workspace):
         self.w=workspace
+        workspace._ensure_owner()
         self.lock=threading.RLock()
         from .interactive_ui import InteractiveController
         self.interactive=InteractiveController(workspace)
@@ -51,6 +54,13 @@ class Workbench:
     def document(self,revision):
         rev,doc=self.w.store.read(revision)
         return project_document(rev,doc)
+    def compose_draft(self,base,p):
+        prior=None
+        draft=p.get("draft_id")
+        if draft and any(d["id"]==draft for d in self.w.store.drafts(base.notebook_id)):
+            old_base,prior=self.w.store.recover(draft)
+            if old_base!=p["revision"]:raise ConflictError("draft base differs from editor base")
+        return compose_document(base,p["cells"],self.w.limits,prior)
     def dispatch(self,action,p):
         w=self.w
         if type(p) is not dict:raise ContractError("API payload must be an object")
@@ -65,9 +75,12 @@ class Workbench:
             return self.document(w.store.save(result.document,expected_head=None,original=raw).id)
         if action=="save":
             r,base=w.store.read(p["revision"])
-            doc=compose_document(base,p["cells"],w.limits)
+            doc=self.compose_draft(base,p)
+            draft=p.get("draft_id")
+            if draft:w.store.autosave(draft,doc,base_revision=r.id)
             if w.store.head(base.notebook_id)!=r.id:raise ConflictError("Head changed. Your draft is retained; reload or compare before saving.")
             rev=r if doc.content_digest==r.content_digest else w.save_document(doc,expected_head=r.id)
+            if draft:w.store.discard_draft(draft)
             return self.document(rev.id)
         if action=="preview":
             base=w.document(p["revision"])
@@ -96,6 +109,36 @@ class Workbench:
             from .replay import ComparisonPolicy
             return w.compare_runs(p["reference"],p["candidate"],ComparisonPolicy(p.get("atol",0.0),p.get("rtol",0.0)))
         if action=="download":return self.research.download(p)
+        if action=="draft-save":
+            base=w.document(p["revision"])
+            doc=self.compose_draft(base,p)
+            w.store.autosave(p["draft_id"],doc,base_revision=p["revision"])
+            return {"saved":True,"content_digest":doc.content_digest,"conflict":w.store.head(doc.notebook_id)!=p["revision"]}
+        if action=="draft-list":return {"drafts":w.store.drafts(p["notebook"])}
+        if action=="draft-recover":
+            base,doc=w.store.recover(p["draft_id"])
+            if doc.notebook_id!=p["notebook"]:raise ContractError("draft notebook mismatch")
+            w.store.autosave(p["new_draft_id"],doc,base_revision=base)
+            rev=w.store.read(base)[0]
+            return project_document(rev,doc)
+        if action=="draft-discard":
+            if p.get("confirmed") is not True:raise ContractError("explicit discard required")
+            w.store.discard_draft(p["draft_id"]);return {"discarded":True}
+        if action=="history":return {"revisions":[asdict(x) for x in w.history(p["notebook"])]}
+        if action=="revision-diff":return w.diff(p["before"],p["after"])
+        if action=="revision-restore":
+            if p.get("confirmed") is not True:raise ContractError("explicit restore required")
+            return self.document(w.restore(p["revision"],expected_head=p["expected_head"]).id)
+        if action=="project-diagnostics":
+            return {"integrity":w.store.integrity(),"limits":asdict(w.limits),"capabilities":w.doctor()}
+        if action=="artifact-list":
+            with w.store._connect() as db:refs=sorted(w.store._references(db))
+            return {"artifacts":[{"sha256":h,"size":len(w.store.get_blob(h))} for h in refs[:1000]],"total":len(refs)}
+        if action=="artifact-download":
+            from .research_ui import Download
+            with w.store._connect() as db:
+                if p["sha256"] not in w.store._references(db):raise ContractError("unknown managed artifact")
+            return Download(w.store.get_blob(p["sha256"]),"application/octet-stream","artifact-"+p["sha256"]+".bin")
         raise ContractError("unknown workbench action")
     def close(self):
         self.research.close()
