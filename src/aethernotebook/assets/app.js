@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 let token=location.hash.slice(1)||sessionStorage.getItem("aether-capability")||"";
 if(location.hash){sessionStorage.setItem("aether-capability",token);history.replaceState(null,"",location.pathname);}
-let viewGeneration=0, model=null, cells=[], selected=null, undoStack=[], redoStack=[], dirty=false, busy=false, searchOffset=0;
+let navigating=false, viewGeneration=0, model=null, cells=[], selected=null, undoStack=[], redoStack=[], dirty=false, busy=false, searchOffset=0;
 const copy=x=>JSON.parse(JSON.stringify(x));
 function notice(message,error=false){$("notice").textContent=String(message);$("notice").classList.toggle("error-notice",error);}
 async function api(action,payload={}){
@@ -13,7 +13,13 @@ function control(tag,text,fn){const el=document.createElement(tag);el.textConten
 function guard(fn){return async (...args)=>{try{await fn(...args);}catch(e){notice(e.message,true);}};}
 function mark(){dirty=true;if(typeof invalidatePlan==="function")invalidatePlan();for(const badge of document.querySelectorAll(".output-badge")){badge.textContent="stale · unsaved source";badge.classList.add("warning");}$("dirty").textContent="Unsaved draft";updateButtons();if(typeof autosaveSchedule==="function")autosaveSchedule();}
 function remember(){undoStack.push(copy(cells));if(undoStack.length>24)undoStack.shift();while(undoStack.length>1&&JSON.stringify(undoStack).length>4*1024*1024)undoStack.shift();redoStack=[];}
-function updateButtons(){for(const id of ["save","insert","insert-md","insert-raw","next-match"])$(id).disabled=!model||busy;$("undo").disabled=!model||!undoStack.length;$("redo").disabled=!model||!redoStack.length;}
+function updateButtons(){
+  for(const id of ["save","insert","insert-md","insert-raw","next-match"])$(id).disabled=!model||busy||navigating;
+  $("undo").disabled=!model||!undoStack.length||navigating;
+  $("redo").disabled=!model||!redoStack.length||navigating;
+  for(const id of ["new","documents","import"])$(id).disabled=busy||navigating;
+  for(const e of $("cells").querySelectorAll("textarea,button,select"))e.disabled=navigating;
+}
 function choose(id){selected=id;for(const e of document.querySelectorAll(".cell"))e.classList.toggle("selected",e.dataset.id===id);}
 function change(fn){remember();fn();mark();render();}
 function frame(content,cls){const f=document.createElement("iframe");f.className=cls;f.title=cls==="preview"?"Inert Markdown preview":"Inert scientific output";f.setAttribute("sandbox","allow-downloads");f.srcdoc=content;return f;}
@@ -39,6 +45,7 @@ function render(){
     if(typeof addRuntimeControls==="function")addRuntimeControls(controls,cell,index);
     el.append(controls,area,preview);const output=document.createElement("div");output.className="cell-output";output.id="output-"+cell.id;el.append(output);$("cells").append(el);
   });
+  updateButtons();
   if(typeof refreshOutputs==="function")refreshOutputs();
 }
 async function refreshList(){const list=await api("list");$("documents").replaceChildren(control("option","Select…"));$("documents").firstChild.value="";for(const n of list.notebooks){const opt=control("option",n.id.slice(0,20));opt.value=n.revision;opt.selected=model&&n.id===model.notebook_id;$("documents").append(opt);}}
@@ -46,9 +53,18 @@ async function adopt(doc){const generation=++viewGeneration;resetDraft();runtime
   $("clean-evidence").replaceChildren();$("comparison").textContent="";$("clean-state").textContent="No clean run";
   $("kernel-state").textContent="No live kernel";$("batch-state").textContent="";
   lastCleanRun=null;model=doc;sessionStorage.setItem("aether-last-notebook",doc.notebook_id);cells=copy(doc.cells);selected=cells[0]?.id||null;dirty=false;undoStack=[];redoStack=[];$("dirty").textContent="Saved";render();await refreshList();if(generation===viewGeneration&&typeof onAdopt==="function")await onAdopt(generation);}
-function mayLeave(){return !busy&&(!dirty||confirm("Leave unsaved draft? Saved revision remains unchanged."));}
+function mayLeave(){return !busy&&!navigating&&(!dirty||confirm("Leave unsaved draft? Saved revision remains unchanged."));}
+async function navigate(action){
+  if(navigating||busy)return;
+  navigating=true;
+  // Remove the previous view synchronously before the first network await.
+  // Never allow input intended for the next document to mutate the old view.
+  $("cells").replaceChildren();updateButtons();
+  try{await action();}
+  finally{navigating=false;render();updateButtons();}
+}
 async function save(){
-  if(!model||busy)return;busy=true;notice("Saving revision…");updateButtons();clearTimeout(journalTimer);await journalPending;
+  if(!model||busy||navigating)return;busy=true;notice("Saving revision…");updateButtons();clearTimeout(journalTimer);await journalPending;
   const snapshot=copy(cells),draft=draftId,revision=model.revision.id;
   try{const doc=await api("save",{revision,cells:snapshot,draft_id:draft});
     if(JSON.stringify(snapshot)!==JSON.stringify(cells)){resetDraft();model=doc;mark();notice("Revision saved; newer draft changes remain.");}
@@ -56,9 +72,9 @@ async function save(){
   }finally{busy=false;updateButtons();if(dirty)autosaveSchedule();}
 }
 function insert(kind){if(!model)return;change(()=>{const c={id:crypto.randomUUID(),kind,source:""};const i=cells.findIndex(x=>x.id===selected);cells.splice(i<0?cells.length:i+1,0,c);selected=c.id;});document.querySelector(".cell.selected textarea")?.focus();}
-$("new").onclick=guard(async()=>{if(mayLeave())await adopt(await api("new"));});
-$("documents").onchange=guard(async()=>{if($("documents").value&&mayLeave())await adopt(await api("open",{revision:$("documents").value}));});
-$("import").onchange=guard(async()=>{const f=$("import").files[0];if(!f||!mayLeave())return;if(f.size>16*1024*1024)throw Error("Notebook exceeds import limit");const b=new Uint8Array(await f.arrayBuffer());let s="";for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));await adopt(await api("import",{data:btoa(s)}));$("import").value="";});
+$("new").onclick=guard(async()=>{if(mayLeave())await navigate(async()=>adopt(await api("new")));});
+$("documents").onchange=guard(async()=>{const revision=$("documents").value;if(revision&&mayLeave())await navigate(async()=>adopt(await api("open",{revision})));});
+$("import").onchange=guard(async()=>{const f=$("import").files[0];if(!f||!mayLeave())return;await navigate(async()=>{if(f.size>16*1024*1024)throw Error("Notebook exceeds import limit");const b=new Uint8Array(await f.arrayBuffer());let s="";for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));await adopt(await api("import",{data:btoa(s)}));$("import").value="";});});
 $("save").onclick=guard(save);$("insert").onclick=()=>insert("code");$("insert-md").onclick=()=>insert("markdown");$("insert-raw").onclick=()=>insert("raw");
 $("undo").onclick=()=>{if(undoStack.length){redoStack.push(copy(cells));cells=undoStack.pop();mark();render();}};
 $("redo").onclick=()=>{if(redoStack.length){undoStack.push(copy(cells));cells=redoStack.pop();mark();render();}};
@@ -99,7 +115,7 @@ async function refreshOutputs(){
   }catch(e){if(model&&model.revision.id===revision&&generation===viewGeneration)$("kernel-state").textContent="Status unavailable: "+e.message;}finally{polling=false;}
 }
 async function approveInteractive(){
-  if(!model||dirty)throw Error("Save the draft before approving code execution.");
+  if(!model||dirty||busy||navigating)throw Error("Save the draft before approving code execution.");
   if(!confirm("Approve this saved source revision and selected local interpreter? Python can read, write and execute with your user permissions. It is not sandboxed."))return false;
   const revision=model.revision.id,generation=viewGeneration;
   const r=await api("interactive-approve",{revision,environment:$("environment").value,approved:true});
@@ -108,7 +124,7 @@ async function approveInteractive(){
   await refreshOutputs();return true;
 }
 async function runMode(mode){
-  if(!model||dirty||busy)throw Error("Save the draft before running.");
+  if(!model||dirty||busy||navigating)throw Error("Save the draft before running.");
   const revision=model.revision.id,generation=viewGeneration,cell=selected;
   if(!runtime||runtime.approved_revision!==model.revision.id||!runtime.session?.alive){if(!await approveInteractive())return;}
   if(generation!==viewGeneration||model.revision.id!==revision||dirty)throw Error("Editor changed; run not dispatched.");
@@ -226,7 +242,7 @@ $("compare-revision").onclick=guard(async()=>{
 $("restore-revision").onclick=guard(async()=>{
   const rev=$("historical-revision").value;if(!model||!rev)throw Error("Select historical revision.");if(dirty)throw Error("Save or preserve the unsaved draft before restoring.");
   if(!confirm("Restore this historical document as a new descendant? Existing revisions remain."))return;
-  await adopt(await api("revision-restore",{revision:rev,expected_head:model.revision.id,confirmed:true}));notice("Historical content restored as a new revision.");
+  await navigate(async()=>{await adopt(await api("revision-restore",{revision:rev,expected_head:model.revision.id,confirmed:true}));notice("Historical content restored as a new revision.");});
 });
 $("diagnostics").onclick=guard(async()=>{const r=await api("project-diagnostics");$("diagnostic-result").textContent=JSON.stringify(r,null,2);});
 $("artifacts").onclick=guard(async()=>{
@@ -246,8 +262,8 @@ function drawGallery(){
   for(const e of gallery){if(q&&!(e.id+" "+e.title+" "+e.domain+" "+e.description).toLowerCase().includes(q))continue;if(!groups.has(e.domain))groups.set(e.domain,[]);groups.get(e.domain).push(e);}
   for(const [domain,items] of groups){const group=document.createElement("details");group.open=!!q||domain==="Foundations";group.append(control("summary",domain+" ("+items.length+")"));
     for(const e of items){const b=control("button",e.id+" · "+e.title,guard(async()=>{
-      if(!mayLeave())return;const r=await api("gallery-open",{id:e.id});await adopt(r.document);
-      $("parameters").value=r.parameters_json;$("seed").value=r.seed===null?"":String(r.seed);declared=new Map(r.inputs.map(a=>[keyInput(a),a]));await refreshInputs();invalidatePlan();notice(e.title+" opened inertly. Edit or explicitly approve a run.");
+      if(!mayLeave())return;await navigate(async()=>{const r=await api("gallery-open",{id:e.id});await adopt(r.document);
+      $("parameters").value=r.parameters_json;$("seed").value=r.seed===null?"":String(r.seed);declared=new Map(r.inputs.map(a=>[keyInput(a),a]));await refreshInputs();invalidatePlan();notice(e.title+" opened inertly. Edit or explicitly approve a run.");});
     }));b.title=e.description;group.append(b);}
     panel.append(group);}
 }

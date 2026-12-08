@@ -24,4 +24,5 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m pip install ".[science,test]"
       - run: python -m playwright install chromium
+      # Verify the editor navigation race regression on both native OSes.
       - run: python -m pytest -q tests/test_a1.py tests/test_d1.py tests/test_e1.py tests/test_e2.py tests/test_e3.py tests/test_e4.py tests/test_e5.py

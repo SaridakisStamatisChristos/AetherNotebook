@@ -1,4 +1,4 @@
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright,expect
 from aethernotebook.workbench import WorkbenchServer
 from aethernotebook.gallery import open_example
 from aethernotebook.bundles import bundle_bytes,import_bundle
@@ -27,14 +27,21 @@ def test_browser_gallery_plot_interrupt_and_staleness(tmp_path):
         page.get_by_role("button",name="Run clean",exact=True).click()
         page.locator("#clean-state").get_by_text("succeeded",exact=False).wait_for(timeout=60000)
         page.locator("#clean-evidence").frame_locator("iframe").locator("img").first.wait_for(timeout=60000)
+        previous_title=page.locator("#title").inner_text()
         page.get_by_role("button",name="New notebook").click()
-        page.get_by_role("textbox",name="Cell 1 source").fill("import time\nprint('started',flush=True)\ntime.sleep(30)\nprint('finished')")
+        source="import time\nprint('started',flush=True)\ntime.sleep(30)\nprint('finished')"
+        # Deliberately fill immediately after clicking New: old cells must no longer accept edits.
+        page.get_by_role("textbox",name="Cell 1 source").fill(source)
+        expect(page.locator("#title")).not_to_have_text(previous_title)
+        expect(page.get_by_role("textbox",name="Cell 1 source")).to_have_value(source)
         page.get_by_role("button",name="Save revision").click();page.get_by_text("Revision saved.",exact=True).wait_for()
+        current=page.locator("#identity").inner_text().split()[1]
+        assert server.app.w.document(current).ordered_cells[0].source==source
         page.get_by_role("button",name="Run all",exact=True).click()
         try:
             page.locator(".cell").first.frame_locator("iframe.output").get_by_text("started",exact=False).wait_for(timeout=60000)
         except Exception as exc:
-            raise AssertionError({"notice":page.locator("#notice").inner_text(),"kernel":page.locator("#kernel-state").inner_text(),"batch":page.locator("#batch-state").inner_text(),"diagnostics":diagnostics,"attempts":server.app.w.executions.history()[-3:]}) from exc
+            raise AssertionError({"notice":page.locator("#notice").inner_text(),"kernel":page.locator("#kernel-state").inner_text(),"batch":page.locator("#batch-state").inner_text(),"diagnostics":diagnostics,"attempts":[(x["request"]["source"],x["state"]) for x in server.app.w.executions.history()[-3:]]}) from exc
         page.get_by_role("textbox",name="Cell 1 source").fill("changed while running")
         page.locator(".output-badge").filter(has_text="stale").wait_for()
         page.get_by_role("button",name="Interrupt",exact=True).click()

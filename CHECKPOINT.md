@@ -21,3 +21,5 @@ Native four-platform qualification activated. The result is not yet known. F4 ac
 
 ## Native repair candidate
 Observed 431/440 native tests, 7/8 benchmark workloads and successful graphics capture. Repair PNG validation/fixture, inert Windows diagnostics and browser view/poll race; targeted CI pending. No merge or tag.
+
+Targeted Ubuntu run 48108751037: 12 passed, 1 failed. New diagnostic proves interactive execution used an empty saved cell, not the entered source. Fix synchronous editor navigation lock; preserve immediate-fill regression and assert exact persisted source before run. Native full matrix still on hold.
