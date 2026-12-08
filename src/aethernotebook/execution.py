@@ -20,6 +20,7 @@ class ExecutionRequest:
     source_digest: str
     epoch: str
     timeout: int
+    store_history: bool = True
     @classmethod
     def for_cell(cls,revision_id,cell,epoch,*,timeout=120):
         if type(cell) is not Cell or cell.kind!="code":
@@ -92,7 +93,7 @@ def execute(session,request,*,allow_code_execution=False,interrupt=None,on_event
         interrupt_state=None
         interrupt_deadline=None
         try:
-            msg_id=session._client.execute(request.source,allow_stdin=False,stop_on_error=True)
+            msg_id=session._client.execute(request.source,allow_stdin=False,stop_on_error=True,store_history=request.store_history)
             correlation=Correlation(msg_id,session.epoch,limits=session.limits)
             while True:
                 now=time.monotonic()

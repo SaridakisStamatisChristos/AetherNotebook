@@ -74,6 +74,11 @@ CREATE TABLE IF NOT EXISTS revisions(
     document_blob TEXT NOT NULL, original_blob TEXT
 );
 CREATE TABLE IF NOT EXISTS heads(notebook TEXT PRIMARY KEY, revision TEXT NOT NULL REFERENCES revisions(id));
+CREATE TABLE IF NOT EXISTS runs(
+    seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE NOT NULL, revision TEXT NOT NULL REFERENCES revisions(id),
+    state TEXT NOT NULL, plan_blob TEXT NOT NULL, environment_blob TEXT NOT NULL,
+    started_at TEXT NOT NULL, manifest_blob TEXT
+);
 CREATE TABLE IF NOT EXISTS inputs(
     name TEXT NOT NULL, hash TEXT NOT NULL, size INTEGER NOT NULL,
     PRIMARY KEY(name,hash)
@@ -291,6 +296,7 @@ class RevisionStore:
         refs = {r[0] for r in db.execute("SELECT document_blob FROM revisions UNION SELECT blob FROM journals")}
         refs.update(r[0] for r in db.execute("SELECT original_blob FROM revisions WHERE original_blob IS NOT NULL"))
         refs.update(r[0] for r in db.execute("SELECT hash FROM inputs"))
+        refs.update(r[0] for r in db.execute("SELECT plan_blob FROM runs UNION SELECT environment_blob FROM runs UNION SELECT manifest_blob FROM runs WHERE manifest_blob IS NOT NULL"))
         refs.update(r[0] for r in db.execute("SELECT request_blob FROM attempts UNION SELECT record_blob FROM attempts WHERE record_blob IS NOT NULL"))
         return refs
 

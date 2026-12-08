@@ -25,6 +25,9 @@ class Workspace(NotebookService):
         self._queues = {}
         self._session_notebooks = {}
         self._runtime_lock = threading.RLock()
+        from .runs import RunHistory
+        self.runs = RunHistory(self.store,self.executions)
+        self._clean_active = 0
 
     @classmethod
     def open(cls,root,*,limits=Limits()):
@@ -95,7 +98,9 @@ class Workspace(NotebookService):
     def _ensure_owner(self):
         if self._owner.handle is None:
             self._owner.acquire()
-            try: self.executions.recover_unfinished(self._owner)
+            try:
+                self.executions.recover_unfinished(self._owner)
+                self.runs.recover_unfinished()
             except BaseException:
                 self._owner.close()
                 raise
@@ -105,7 +110,7 @@ class Workspace(NotebookService):
         from .queueing import ExecutionQueue
         with self._runtime_lock:
             doc,env=self._approved(revision_id,approval,"interactive")
-            if len(self._queues)>=self.limits.live_kernels:
+            if len(self._queues)+self._clean_active>=self.limits.live_kernels:
                 raise KernelFailure("live kernel limit reached")
             self._ensure_owner()
             session=KernelSession(env,self.root/"workspace",limits=self.limits).start()
@@ -195,6 +200,8 @@ class Workspace(NotebookService):
 
     def close(self):
         with self._runtime_lock:
+            if self._clean_active:
+                raise ConflictError("clean runs are still active; cancel or join before closing")
             for sid in list(self._queues):
                 self.shutdown_session(sid)
             self._owner.close()
@@ -220,3 +227,7 @@ class Workspace(NotebookService):
                      run_timeout,error_policy,limits=self.limits)
         validate_plan(self,plan,approval)
         return plan
+
+    def run_clean(self,plan,approval,*,interrupt=None,on_event=None):
+        from .runs import run_clean
+        return run_clean(self,plan,approval,interrupt=interrupt,on_event=on_event)
