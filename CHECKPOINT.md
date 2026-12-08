@@ -15,3 +15,6 @@ Native wheelhouse acquisition, no-index install into isolated venv, outside-chec
 
 ## F4 increment
 Added eight measured benchmark workloads, actual Chromium/oscillator evidence capture and preliminary graphical architecture README, rights notices. CI acquisition pending. No screenshot or speed claim before observation.
+
+## F5 candidate attempt
+Native four-platform qualification activated. The result is not yet known. F4 actual benchmark and graphical evidence remain subject to inspection; no release claim or tag.

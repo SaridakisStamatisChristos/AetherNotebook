@@ -1,6 +1,9 @@
 name: Native release qualification
 on:
   workflow_dispatch:
+  push:
+    branches: ['feature/notebook-workstation']
+    paths: ['.github/workflows/native-release.yml']
 permissions:
   contents: read
 jobs:
