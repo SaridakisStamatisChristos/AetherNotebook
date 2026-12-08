@@ -7,3 +7,6 @@ Added explicit CLI clean execution, fresh replay, comparison, gallery and run in
 
 ## F2 increment
 Adversarial path/ZIP/strict JSON regression, restore original provenance correction, clean-run counter leak prevention, capability handling and threat model committed. Qualification pending.
+
+## F3 increment
+Native wheelhouse acquisition, no-index install into isolated venv, outside-checkout tests, SHA-256 manifests, scoped development workflow and inactive manual four-platform matrix defined. Final matrix enabled only at F5. Native proof pending.

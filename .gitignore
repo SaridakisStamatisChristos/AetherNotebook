@@ -6,3 +6,5 @@ build/
 .venv/
 .pytest_cache/
 tests.xml
+
+qualification/
