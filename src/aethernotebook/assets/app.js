@@ -11,7 +11,7 @@ async function api(action,payload={}){
 }
 function control(tag,text,fn){const el=document.createElement(tag);el.textContent=text;if(fn)el.addEventListener("click",fn);return el;}
 function guard(fn){return async (...args)=>{try{await fn(...args);}catch(e){notice(e.message,true);}};}
-function mark(){dirty=true;for(const badge of document.querySelectorAll(".output-badge")){badge.textContent="stale · unsaved source";badge.classList.add("warning");}$("dirty").textContent="Unsaved draft";updateButtons();if(typeof autosaveSchedule==="function")autosaveSchedule();}
+function mark(){dirty=true;if(typeof invalidatePlan==="function")invalidatePlan();for(const badge of document.querySelectorAll(".output-badge")){badge.textContent="stale · unsaved source";badge.classList.add("warning");}$("dirty").textContent="Unsaved draft";updateButtons();if(typeof autosaveSchedule==="function")autosaveSchedule();}
 function remember(){undoStack.push(copy(cells));if(undoStack.length>24)undoStack.shift();while(undoStack.length>1&&JSON.stringify(undoStack).length>4*1024*1024)undoStack.shift();redoStack=[];}
 function updateButtons(){for(const id of ["save","insert","insert-md","insert-raw","next-match"])$(id).disabled=!model||busy;$("undo").disabled=!model||!undoStack.length;$("redo").disabled=!model||!redoStack.length;}
 function choose(id){selected=id;for(const e of document.querySelectorAll(".cell"))e.classList.toggle("selected",e.dataset.id===id);}
@@ -104,7 +104,7 @@ $("approve").onclick=guard(approveInteractive);$("run-selected").onclick=guard(r
 $("interrupt").onclick=guard(async()=>{if(model){await api("interactive-interrupt",{revision:model.revision.id});await refreshOutputs();}});
 $("restart").onclick=guard(async()=>{if(model&&confirm("Restart kernel? Live Python variables are lost; saved evidence remains.")){await api("interactive-restart",{revision:model.revision.id});await refreshOutputs();}});
 $("shutdown").onclick=guard(async()=>{if(model&&confirm("Shut down this kernel?")){await api("interactive-shutdown",{revision:model.revision.id});await refreshOutputs();}});
-async function onAdopt(){runtime=null;await refreshOutputs();}
+async function onAdopt(){runtime=null;invalidatePlan();await refreshOutputs();await refreshResearch();}
 async function initialize(){
   await refreshList();
   const env=await api("environments");$("environment").replaceChildren();
@@ -112,4 +112,56 @@ async function initialize(){
   const last=sessionStorage.getItem("aether-last-notebook");
   if(last){const r=await api("list");const n=r.notebooks.find(x=>x.id===last);if(n)await adopt(await api("open",{revision:n.revision}));}
 }
-guard(initialize)();setInterval(refreshOutputs,750);
+
+
+
+let frozenPlan=null,cleanPolling=false,lastCleanRun=null,declared=new Map();
+function invalidatePlan(){frozenPlan=null;$("frozen-plan").textContent="Not frozen — review current parameters and inputs.";$("run-clean").disabled=true;}
+function keyInput(a){return a.name+"\u0000"+a.sha256;}
+async function refreshInputs(){
+  const r=await api("input-list");const div=$("declared-inputs");div.replaceChildren();
+  for(const a of r.inputs){const label=document.createElement("label");label.className="input-row";const check=document.createElement("input");check.type="checkbox";check.checked=declared.has(keyInput(a));
+    check.onchange=()=>{if(check.checked)declared.set(keyInput(a),a);else declared.delete(keyInput(a));invalidatePlan();};
+    label.append(check,document.createTextNode(a.name+" · "+a.size+" B · "+a.sha256.slice(0,12)));div.append(label);}
+}
+async function encodeFile(f){if(f.size>16*1024*1024)throw Error("Upload exceeds 16 MiB browser limit");const b=new Uint8Array(await f.arrayBuffer());let s="";for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s);}
+$("input-file").onchange=guard(async()=>{const f=$("input-file").files[0];if(!f)return;const a=await api("input-upload",{name:f.name,data:await encodeFile(f)});declared.set(keyInput(a),a);invalidatePlan();await refreshInputs();$("input-file").value="";});
+for(const id of ["parameters","seed","clean-policy","environment"])$(id).addEventListener("change",invalidatePlan);
+$("parameters").addEventListener("input",invalidatePlan);
+$("freeze-plan").onclick=guard(async()=>{
+  if(!model||dirty)throw Error("Save the draft before freezing a clean plan.");
+  if(!confirm("Approve the selected local interpreter and exact saved source for a clean plan? Code will run with your user permissions when explicitly started."))return;
+  const r=await api("plan-freeze",{revision:model.revision.id,environment:$("environment").value,approved:true,parameters_json:$("parameters").value,
+    inputs:[...declared.values()],seed:$("seed").value===""?null:Number($("seed").value),error_policy:$("clean-policy").value});
+  frozenPlan=r.id;$("frozen-plan").textContent="Plan "+r.id+"\n"+r.canonical_plan+"\nEnvironment "+r.environment.executable;$("run-clean").disabled=false;notice("Frozen plan ready; run requires explicit approval.");
+});
+$("run-clean").onclick=guard(async()=>{if(!frozenPlan||dirty)throw Error("Freeze the current saved plan first.");if(!confirm("Execute this frozen plan in a fresh local Python process? Not sandboxed."))return;
+  await api("clean-run",{revision:model.revision.id,plan_id:frozenPlan,approved:true});await refreshResearch();});
+$("cancel-clean").onclick=guard(async()=>{if(model){await api("clean-interrupt",{revision:model.revision.id});await refreshResearch();}});
+function fillRuns(select,runs){const old=select.value;select.replaceChildren(control("option","Select…"));select.firstChild.value="";for(const r of runs){const o=control("option",r.state+" · "+r.id.slice(0,12));o.value=r.id;select.append(o);}if([...select.options].some(o=>o.value===old))select.value=old;}
+async function refreshResearch(){
+  if(!model||cleanPolling)return;cleanPolling=true;const revision=model.revision.id;
+  try{const r=await api("clean-status",{revision});if(!model||model.revision.id!==revision)return;
+    const job=r.job;$("clean-state").textContent=job?job.state+" · "+job.elapsed+" s · "+job.events+" events"+(job.diagnostic?" · "+job.diagnostic:""):"No clean run";
+    const ids=r.runs.map(x=>x.id+":"+x.state).join(",");
+    if($("run-evidence").dataset.ids!==ids){fillRuns($("run-evidence"),r.runs);fillRuns($("reference-run"),r.runs);$("run-evidence").dataset.ids=ids;}
+    if(job?.run_id&&job.state!=="running"&&lastCleanRun!==job.run_id){lastCleanRun=job.run_id;$("run-evidence").value=job.run_id;await showRun();if(job.comparison)$("comparison").textContent=JSON.stringify(job.comparison,null,2);}
+  }catch(e){notice(e.message,true);}finally{cleanPolling=false;}
+}
+async function showRun(){const id=$("run-evidence").value;if(!id)throw Error("Select run evidence.");const r=await api("run-detail",{run_id:id});
+  const el=$("clean-evidence");el.replaceChildren();el.append(control("h3","Clean run "+r.id.slice(0,12)+" · "+r.state));
+  const d=document.createElement("details");d.append(control("summary","Immutable run manifest"),control("pre",r.manifest));el.append(d);
+  for(const c of r.cells){el.append(control("p","Cell "+c.cell_id+" · "+c.state+" · "+c.output_digest));if(c.html)el.append(frame("<!doctype html><meta charset=utf-8><meta http-equiv='Content-Security-Policy' content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'\"><style>body{font-family:system-ui}pre{white-space:pre-wrap}img{max-width:100%}td,th{padding:.3rem;border:1px solid #ccc}</style>"+c.html,"output"));}
+}
+$("show-run").onclick=guard(showRun);
+function tolerance(){return {atol:Number($("atol").value),rtol:Number($("rtol").value)};}
+$("replay-run").onclick=guard(async()=>{if(!model||dirty||!$("run-evidence").value)throw Error("Select run evidence and save the exact source first.");if(!confirm("Approve a fresh replay of the selected frozen run? Python executes with local user permissions."))return;
+  await api("clean-replay",{revision:model.revision.id,run_id:$("run-evidence").value,environment:$("environment").value,approved:true,...tolerance()});await refreshResearch();});
+$("compare-runs").onclick=guard(async()=>{const r=await api("run-compare",{reference:$("reference-run").value,candidate:$("run-evidence").value,...tolerance()});$("comparison").textContent=JSON.stringify(r,null,2);});
+async function download(format){if(!model)throw Error("Open a notebook first.");const payload={revision:model.revision.id,format,run_id:$("run-evidence").value||null};
+  if(format==="bundle"&&!payload.run_id)throw Error("Select run evidence for the bundle.");
+  const r=await fetch("/api/download",{method:"POST",headers:{"Content-Type":"application/json","X-Aether-Token":token},body:JSON.stringify(payload)});
+  if(!r.ok)throw Error((await r.json()).error);const url=URL.createObjectURL(await r.blob());const a=document.createElement("a");a.href=url;a.download={"ipynb":"notebook.ipynb","py":"notebook.py","html":"aether-report.html","bundle":"aether-evidence.zip"}[format];a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+for(const button of document.querySelectorAll("[data-download]"))button.onclick=guard(()=>download(button.dataset.download));
+invalidatePlan();guard(initialize)();guard(refreshInputs)();setInterval(refreshOutputs,750);setInterval(refreshResearch,1000);

@@ -46,6 +46,8 @@ class Workbench:
         self.lock=threading.RLock()
         from .interactive_ui import InteractiveController
         self.interactive=InteractiveController(workspace)
+        from .research_ui import ResearchController
+        self.research=ResearchController(workspace)
     def document(self,revision):
         rev,doc=self.w.store.read(revision)
         return project_document(rev,doc)
@@ -82,8 +84,21 @@ class Workbench:
             sid=self.interactive._session(p["revision"])
             if sid is None:raise ContractError("no live kernel")
             w.clear_display(sid,p["cell"]);return {"cleared":True}
+        if action=="input-upload":return self.research.input(p)
+        if action=="input-list":return {"inputs":self.research.inputs()}
+        if action=="plan-freeze":return self.research.freeze(p)
+        if action=="clean-run":return self.research.launch(p)
+        if action=="clean-replay":return self.research.replay(p)
+        if action=="clean-status":return self.research.status(p)
+        if action=="clean-interrupt":return self.research.cancel(p)
+        if action=="run-detail":return self.research.detail(p)
+        if action=="run-compare":
+            from .replay import ComparisonPolicy
+            return w.compare_runs(p["reference"],p["candidate"],ComparisonPolicy(p.get("atol",0.0),p.get("rtol",0.0)))
+        if action=="download":return self.research.download(p)
         raise ContractError("unknown workbench action")
     def close(self):
+        self.research.close()
         self.interactive.close()
         self.w.close()
 
@@ -143,6 +158,11 @@ class WorkbenchServer:
                     if len(data)!=length:raise ContractError("incomplete request")
                     payload=strict_loads(data,outer.app.w.limits,max_bytes=maximum)
                     result=outer.app.dispatch(self.path[5:],payload)
+                    from .research_ui import Download
+                    if isinstance(result,Download):
+                        if len(result.data)>min(128*1024**2,outer.app.w.limits.artifact_bytes):
+                            return self._error(413,"download exceeds budget")
+                        return self._respond(200,result.data,result.mime,filename=result.name)
                     response=canonical(result)
                     if len(response)>maximum:return self._error(413,"response exceeds presentation budget")
                     self._respond(200,response)

@@ -26,7 +26,7 @@ Source: [Master handoff](MASTER_HANDOFF_V1.md). Each package status is its weake
 | D5 | Portable evidence bundles and archive integrity | C4,D3,D4 | IMPLEMENTED_UNVERIFIED | test_d5.py; inert hash/ancestry/record verification and explicit replay |
 | E1 | Local workbench and complete editor | A5,B5,C2,D1,D2 | IMPLEMENTED_UNVERIFIED | test_e1.py; loopback token/origin checks, real browser editor/preview; execution in E2 |
 | E2 | Interactive execution controls and outputs | E1,B1–B5,D2 | IMPLEMENTED_UNVERIFIED | test_e2.py; real interactive browser state/restart and output evidence; further flows at E5 |
-| E3 | Research plan, replay and artifact UI | E1,C1–C4,D5 | OPEN | None |
+| E3 | Research plan, replay and artifact UI | E1,C1–C4,D5 | IMPLEMENTED_UNVERIFIED | test_e3.py; explicit frozen plans, uploaded declared input, clean runs, replay and download |
 | E4 | Autosave, history, recovery and project management | E1,E2,D3,A4 | OPEN | None |
 | E5 | Guided scientific examples and workstation gate | E1–E4,C5 | OPEN | None |
 | F1 | End-to-end scientific and interchange verification | E5,D5 | OPEN | None |
