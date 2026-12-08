@@ -21,7 +21,7 @@ class NotebookService:
                 inventory[name] = None
         kernel = importlib.util.find_spec("ipykernel") is not None
         return {"python": sys.version, "executable": sys.executable,
-                "platform": platform.platform(), "machine": platform.machine(),
+                "platform": f"{platform.system()} {platform.release()}", "machine": platform.machine(),
                 "packages": inventory, "kernel_available": kernel,
                 "kernel_diagnostic": "available (not launched)" if kernel else "ipykernel not installed in this interpreter",
                 "formats": ["ipynb-v4"], "limits": asdict(self.limits),
