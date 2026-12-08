@@ -11,7 +11,7 @@ async function api(action,payload={}){
 }
 function control(tag,text,fn){const el=document.createElement(tag);el.textContent=text;if(fn)el.addEventListener("click",fn);return el;}
 function guard(fn){return async (...args)=>{try{await fn(...args);}catch(e){notice(e.message,true);}};}
-function mark(){dirty=true;$("dirty").textContent="Unsaved draft";updateButtons();if(typeof autosaveSchedule==="function")autosaveSchedule();}
+function mark(){dirty=true;for(const badge of document.querySelectorAll(".output-badge")){badge.textContent="stale · unsaved source";badge.classList.add("warning");}$("dirty").textContent="Unsaved draft";updateButtons();if(typeof autosaveSchedule==="function")autosaveSchedule();}
 function remember(){undoStack.push(copy(cells));if(undoStack.length>24)undoStack.shift();while(undoStack.length>1&&JSON.stringify(undoStack).length>4*1024*1024)undoStack.shift();redoStack=[];}
 function updateButtons(){for(const id of ["save","insert","insert-md","insert-raw","next-match"])$(id).disabled=!model||busy;$("undo").disabled=!model||!undoStack.length;$("redo").disabled=!model||!redoStack.length;}
 function choose(id){selected=id;for(const e of document.querySelectorAll(".cell"))e.classList.toggle("selected",e.dataset.id===id);}
@@ -42,7 +42,7 @@ function render(){
   if(typeof refreshOutputs==="function")refreshOutputs();
 }
 async function refreshList(){const list=await api("list");$("documents").replaceChildren(control("option","Select…"));$("documents").firstChild.value="";for(const n of list.notebooks){const opt=control("option",n.id.slice(0,20));opt.value=n.revision;opt.selected=model&&n.id===model.notebook_id;$("documents").append(opt);}}
-async function adopt(doc){model=doc;cells=copy(doc.cells);selected=cells[0]?.id||null;dirty=false;undoStack=[];redoStack=[];$("dirty").textContent="Saved";render();await refreshList();if(typeof onAdopt==="function")await onAdopt();}
+async function adopt(doc){model=doc;sessionStorage.setItem("aether-last-notebook",doc.notebook_id);cells=copy(doc.cells);selected=cells[0]?.id||null;dirty=false;undoStack=[];redoStack=[];$("dirty").textContent="Saved";render();await refreshList();if(typeof onAdopt==="function")await onAdopt();}
 function mayLeave(){return !dirty||confirm("Leave unsaved draft? Saved revision remains unchanged.");}
 async function save(){if(!model)return;busy=true;updateButtons();const snapshot=copy(cells);try{const doc=await api("save",{revision:model.revision.id,cells:snapshot});if(JSON.stringify(snapshot)!==JSON.stringify(cells)){model=doc;mark();notice("Revision saved; newer draft changes remain.");}else{await adopt(doc);notice("Revision saved.");}}finally{busy=false;updateButtons();}}
 function insert(kind){if(!model)return;change(()=>{const c={id:crypto.randomUUID(),kind,source:""};const i=cells.findIndex(x=>x.id===selected);cells.splice(i<0?cells.length:i+1,0,c);selected=c.id;});document.querySelector(".cell.selected textarea")?.focus();}
@@ -56,4 +56,60 @@ $("next-match").onclick=()=>{const q=$("search").value;if(!q)return;const hits=[
 $("search").oninput=()=>searchOffset=0;
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();guard(save)();}if((e.ctrlKey||e.metaKey)&&e.key==="Enter"&&typeof runSelected==="function"){e.preventDefault();guard(runSelected)();}});
 window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue="";}});
-updateButtons();guard(refreshList)();
+updateButtons();
+
+
+let runtime=null,polling=false;
+function addRuntimeControls(controls,cell,index){
+  if(cell.kind!=="code")return;
+  controls.append(control("button","Run cell",guard(async()=>{choose(cell.id);await runSelected();})));
+  controls.append(control("button","Clear display",guard(async()=>{await api("clear-output",{revision:model.revision.id,cell:cell.id});await refreshOutputs();})));
+}
+async function refreshOutputs(){
+  if(!model||polling)return;polling=true;
+  const revision=model.revision.id;
+  try{
+    const r=await api("interactive-status",{revision});
+    if(!model||model.revision.id!==revision)return;
+    runtime=r;
+    $("kernel-state").textContent=r.session?(r.session.alive?"Ready":"Kernel lost")+" · epoch "+r.session.epoch+" · "+(r.approved_revision===revision&&!dirty?"approved":"approval required"):"No live kernel";
+    const b=r.batch;
+    $("batch-state").textContent=b?b.state+" · "+b.completed.length+" / "+(b.completed.length+b.queued.length+(b.current?1:0))+" cells · "+b.elapsed+" s"+(b.message?" · "+b.message:""):"";
+    for(const o of r.outputs.cells){
+      const el=$("output-"+o.cell_id);if(!el)continue;
+      const label=(dirty&&o.badge!=="not_run"?"stale":o.badge)+(o.state?" · "+o.state:"")+(o.omitted_events?" · truncated":"");
+      if(el.dataset.html===o.html&&el.dataset.label===label)continue;
+      el.dataset.html=o.html;el.dataset.label=label;el.replaceChildren();
+      if(o.badge!=="not_run"||o.html){
+        const badge=control("span",label);badge.className="badge output-badge"+(label.includes("stale")?" warning":"");el.append(badge);
+        if(o.html){const f=frame(o.html.startsWith("<!doctype")?o.html:"<!doctype html><meta charset=utf-8><meta http-equiv='Content-Security-Policy' content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'\"><style>body{font-family:system-ui;color:#24354a}pre{white-space:pre-wrap;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.4rem}figure{margin:.5rem}</style>"+o.html,"output");
+          const zoom=control("button","Expand output",()=>{const expanded=f.classList.toggle("expanded");zoom.textContent=expanded?"Collapse output":"Expand output";});el.append(zoom,f);}
+      }
+    }
+  }catch(e){if(model&&model.revision.id===revision)notice(e.message,true);}finally{polling=false;}
+}
+async function approveInteractive(){
+  if(!model||dirty)throw Error("Save the draft before approving code execution.");
+  if(!confirm("Approve this saved source revision and selected local interpreter? Python can read, write and execute with your user permissions. It is not sandboxed."))return false;
+  await api("interactive-approve",{revision:model.revision.id,environment:$("environment").value,approved:true});
+  await refreshOutputs();return true;
+}
+async function runMode(mode){
+  if(!model||dirty)throw Error("Save the draft before running.");
+  if(!runtime||runtime.approved_revision!==model.revision.id||!runtime.session?.alive){if(!await approveInteractive())return;}
+  await api("interactive-run",{revision:model.revision.id,cell:selected,mode,stop_on_error:$("stop-error").checked});await refreshOutputs();
+}
+async function runSelected(){await runMode("selected");}
+$("approve").onclick=guard(approveInteractive);$("run-selected").onclick=guard(runSelected);$("run-below").onclick=guard(()=>runMode("below"));$("run-all").onclick=guard(()=>runMode("all"));
+$("interrupt").onclick=guard(async()=>{if(model){await api("interactive-interrupt",{revision:model.revision.id});await refreshOutputs();}});
+$("restart").onclick=guard(async()=>{if(model&&confirm("Restart kernel? Live Python variables are lost; saved evidence remains.")){await api("interactive-restart",{revision:model.revision.id});await refreshOutputs();}});
+$("shutdown").onclick=guard(async()=>{if(model&&confirm("Shut down this kernel?")){await api("interactive-shutdown",{revision:model.revision.id});await refreshOutputs();}});
+async function onAdopt(){runtime=null;await refreshOutputs();}
+async function initialize(){
+  await refreshList();
+  const env=await api("environments");$("environment").replaceChildren();
+  for(const [name,path] of Object.entries(env.candidates)){const o=control("option",name+" — "+path);o.value=name;$("environment").append(o);}
+  const last=sessionStorage.getItem("aether-last-notebook");
+  if(last){const r=await api("list");const n=r.notebooks.find(x=>x.id===last);if(n)await adopt(await api("open",{revision:n.revision}));}
+}
+guard(initialize)();setInterval(refreshOutputs,750);

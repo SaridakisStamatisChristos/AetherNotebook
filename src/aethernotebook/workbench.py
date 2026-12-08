@@ -44,6 +44,8 @@ class Workbench:
     def __init__(self,workspace):
         self.w=workspace
         self.lock=threading.RLock()
+        from .interactive_ui import InteractiveController
+        self.interactive=InteractiveController(workspace)
     def document(self,revision):
         rev,doc=self.w.store.read(revision)
         return project_document(rev,doc)
@@ -69,8 +71,21 @@ class Workbench:
             base=w.document(p["revision"])
             doc=compose_document(base,[p["cell"]],w.limits)
             return {"html":safe_frame(render_cell(doc.ordered_cells[0],limits=w.limits))}
+        if action=="environments":return {"candidates":w.environments.candidates()}
+        if action=="interactive-approve":return self.interactive.approve(p)
+        if action=="interactive-run":return self.interactive.launch(p)
+        if action=="interactive-status":return self.interactive.status(p)
+        if action=="interactive-interrupt":return self.interactive.cancel(p)
+        if action=="interactive-restart":return self.interactive.lifecycle(p,True)
+        if action=="interactive-shutdown":return self.interactive.lifecycle(p,False)
+        if action=="clear-output":
+            sid=self.interactive._session(p["revision"])
+            if sid is None:raise ContractError("no live kernel")
+            w.clear_display(sid,p["cell"]);return {"cleared":True}
         raise ContractError("unknown workbench action")
-    def close(self):self.w.close()
+    def close(self):
+        self.interactive.close()
+        self.w.close()
 
 class _Server(ThreadingHTTPServer):
     daemon_threads=True
@@ -151,9 +166,14 @@ class WorkbenchServer:
     def __enter__(self):return self.start()
     def __exit__(self,*args):self.close()
 
-def serve(root,*,port=0,open_browser=True):
+def serve(root,*,port=0,open_browser=True,interpreters=()):
     import webbrowser
-    with WorkbenchServer(root,port=port) as server:
+    workspace=Workspace.open(root)
+    for entry in interpreters:
+        name,sep,path=entry.partition("=")
+        if not sep:raise ContractError("interpreter registration must be NAME=PATH")
+        workspace.environments.register(name,path)
+    with WorkbenchServer(root,port=port,workspace=workspace) as server:
         print("AetherNotebook local workbench: "+server.url,flush=True)
         print("Approved Python executes with your local permissions; not sandboxed. Ctrl+C to stop.",flush=True)
         if open_browser:webbrowser.open(server.url)

@@ -82,12 +82,13 @@ def execute(session,request,*,allow_code_execution=False,interrupt=None,on_event
         msg_id=None
         correlation=None
         from .outputs import OutputReducer
-        if not hasattr(session,"projection"):
-            session.projection=OutputReducer(session.epoch,limits=session.limits)
-        projection=session.projection
-        projection.begin(request.cell_id)
-        initial_omitted=projection.omitted
-        initial_orphans=projection.orphans
+        with session._projection_lock:
+            if not hasattr(session,"projection"):
+                session.projection=OutputReducer(session.epoch,limits=session.limits)
+            projection=session.projection
+            projection.begin(request.cell_id)
+            initial_omitted=projection.omitted
+            initial_orphans=projection.orphans
         state="protocol_error"
         diagnostic=None
         interrupt_state=None
@@ -126,7 +127,8 @@ def execute(session,request,*,allow_code_execution=False,interrupt=None,on_event
                     correlation.accept(channel,message,session.epoch)
                     if len(correlation.events)>previous:
                         event=strict_loads(correlation.events[-1])
-                        projection.apply(request.cell_id,event,session.epoch)
+                        with session._projection_lock:
+                            projection.apply(request.cell_id,event,session.epoch)
                         if on_event: on_event(event)
                 if correlation.protocol_error:
                     state="protocol_error"

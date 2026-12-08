@@ -160,7 +160,7 @@ class Workspace(NotebookService):
 
     def clear_display(self,session_id,cell_id):
         q=self._queue(session_id)
-        with q.session._execution_lock:
+        with q.session._projection_lock:
             if hasattr(q.session,"projection"): q.session.projection.clear(cell_id)
 
     def output_status(self,revision_id,session_id=None):
@@ -171,8 +171,8 @@ class Workspace(NotebookService):
         sequence=[]
         for item in history:
             req=item["request"]
+            latest[req["cell_id"]]=item
             if item["record"]:
-                latest[req["cell_id"]]=item
                 if req["epoch"]==epoch and item["state"] not in ("cancelled","kernel_lost"):
                     sequence.append(req["cell_id"])
         order=[c.id for c in doc.ordered_cells if c.kind=="code"]
@@ -187,14 +187,15 @@ class Workspace(NotebookService):
             previous=self.document(request["revision_id"])
             stale=epoch is None or request["epoch"]!=epoch or previous.source_digest!=doc.source_digest
             record=item["record"]
-            outputs=record["outputs"]
-            if not stale and session_id in self._queues:
+            outputs=record["outputs"] if record else []
+            if not stale and session_id in self._queues and item["state"]!="queued":
                 q=self._queues[session_id]
-                with q.session._execution_lock:
+                with q.session._projection_lock:
                     if hasattr(q.session,"projection"): outputs=q.session.projection.outputs(cell.id)
             results.append({"cell_id":cell.id,"badge":"stale" if stale else "current","state":item["state"],
                             "request_id":request["id"],"outputs":outputs,
-                            "source_digest":request["source_digest"],"omitted_events":record["omitted_events"]})
+                            "source_digest":request["source_digest"],"omitted_events":record["omitted_events"] if record else 0,
+                            "output_digest":record["output_digest"] if record else None})
         return {"cells":results,"execution_sequence":sequence,
                 "out_of_order":sequence!=order[:len(sequence)] or len(set(sequence))!=len(sequence),
                 "reproducible":False}

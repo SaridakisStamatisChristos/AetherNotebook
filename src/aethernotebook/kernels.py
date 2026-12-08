@@ -40,6 +40,7 @@ class KernelSession:
         self._temp = None
         self._lifecycle_lock = threading.RLock()
         self._execution_lock = threading.Lock()
+        self._projection_lock = threading.RLock()
 
     def start(self):
         with self._lifecycle_lock:

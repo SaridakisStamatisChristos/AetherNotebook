@@ -31,7 +31,7 @@ def parser():
     s = sub("bundle"); s.add_argument("run_id"); s.add_argument("path")
     sub("verify-bundle").add_argument("path")
     sub("import-bundle").add_argument("path")
-    s = sub("serve"); s.add_argument("--port",type=int,default=0); s.add_argument("--no-browser",action="store_true")
+    s = sub("serve"); s.add_argument("--port",type=int,default=0); s.add_argument("--no-browser",action="store_true"); s.add_argument("--interpreter",action="append",default=[],metavar="NAME=PATH")
     return p
 
 def main(argv=None):
@@ -47,7 +47,7 @@ def main(argv=None):
             return 0
         if a.command == "serve":
             from .workbench import serve
-            serve(a.project,port=a.port,open_browser=not a.no_browser)
+            serve(a.project,port=a.port,open_browser=not a.no_browser,interpreters=a.interpreter)
             return 0
         w = Workspace.open(a.project)
         if a.command == "new": result = asdict(w.new(a.notebook_id))
