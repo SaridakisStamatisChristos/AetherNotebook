@@ -60,7 +60,11 @@ class ExecutionRecord:
                 "orphan_messages":self.orphan_messages,"unsupported_messages":self.unsupported_messages,
                 "diagnostic":self.diagnostic}
 
-def execute(session,request,*,allow_code_execution=False):
+def empty_record(session,request,state,diagnostic):
+    timestamp=utc_now()
+    return ExecutionRecord(request,session.id,None,state,timestamp,timestamp,0.0,None,(),b"[]",0,0,0,diagnostic)
+
+def execute(session,request,*,allow_code_execution=False,interrupt=None,on_event=None):
     if allow_code_execution is not True:
         raise ContractError("explicit code execution approval required")
     if type(request) is not ExecutionRequest or request.epoch!=session.epoch:
@@ -69,24 +73,38 @@ def execute(session,request,*,allow_code_execution=False):
         raise ContractError("request exceeds session timeout limit")
     with session._execution_lock:
         if not session.is_alive():
-            raise ContractError("kernel not ready")
+            return empty_record(session,request,"kernel_lost","kernel not ready")
+        if interrupt is not None and interrupt.is_set():
+            return empty_record(session,request,"cancelled","cancelled before dispatch")
         started=utc_now()
         begin=time.monotonic()
         msg_id=None
         correlation=None
         state="protocol_error"
         diagnostic=None
+        interrupt_state=None
+        interrupt_deadline=None
         try:
             msg_id=session._client.execute(request.source,allow_stdin=False,stop_on_error=True)
             correlation=Correlation(msg_id,session.epoch,limits=session.limits)
             while True:
+                now=time.monotonic()
                 if not session.is_alive():
-                    state="kernel_lost"
+                    state=interrupt_state or "kernel_lost"
                     diagnostic="managed kernel exited"
                     break
-                if time.monotonic()-begin>=request.timeout:
-                    state="timed_out"
-                    diagnostic="cell deadline expired; kernel closed"
+                if interrupt_state is None:
+                    if interrupt is not None and interrupt.is_set():
+                        interrupt_state="interrupted"
+                    elif now-begin>=request.timeout:
+                        interrupt_state="timed_out"
+                    if interrupt_state:
+                        session._manager.interrupt_kernel()
+                        interrupt_deadline=time.monotonic()+session.limits.interrupt_grace
+                        diagnostic="interrupt requested" if interrupt_state=="interrupted" else "cell deadline expired"
+                elif now>=interrupt_deadline:
+                    state=interrupt_state
+                    diagnostic+="; grace expired, managed kernel closed"
                     session.close()
                     break
                 for channel,getter,timeout in (
@@ -96,17 +114,20 @@ def execute(session,request,*,allow_code_execution=False):
                         message=getter(timeout=timeout)
                     except Empty:
                         continue
+                    previous=len(correlation.events)
                     correlation.accept(channel,message,session.epoch)
+                    if on_event and len(correlation.events)>previous:
+                        on_event(strict_loads(correlation.events[-1]))
                 if correlation.protocol_error:
                     state="protocol_error"
                     diagnostic=correlation.protocol_error
                     session.close()
                     break
                 if correlation.complete:
-                    state=correlation.state
+                    state=interrupt_state or correlation.state
                     break
         except Exception as exc:
-            state="kernel_lost" if not session.is_alive() else "protocol_error"
+            state=interrupt_state or ("kernel_lost" if not session.is_alive() else "protocol_error")
             diagnostic=f"{type(exc).__name__}: {exc}"
             session.close()
         if correlation is None:

@@ -40,6 +40,7 @@ def test_real_protocol_and_partial_error(tmp_path):
         assert err.state=="error"
         assert err.outputs[0]["text"]=="marker\n" and err.outputs[-1]["ename"]=="ValueError"
         again=run("c","x+3")
-        assert again.request.id!=b.request.id and again.output_digest==b.output_digest
+        assert again.request.id!=b.request.id and again.outputs[-1]["data"]==b.outputs[-1]["data"]
+        assert again.execution_count!=b.execution_count
         stale=ExecutionRequest.for_cell("rev",Cell("a","code","1"),"stale")
         with pytest.raises(ContractError): execute(s,stale,allow_code_execution=True)
