@@ -4,6 +4,7 @@ on:
   push:
     branches: ['feature/notebook-workstation']
     paths: ['.github/workflows/native-release.yml']
+# Requalification of verified repair 582b3c9; no test or threshold changes.
 permissions:
   contents: read
 jobs:
