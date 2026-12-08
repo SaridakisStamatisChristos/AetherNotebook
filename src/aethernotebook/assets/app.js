@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 let token=location.hash.slice(1)||sessionStorage.getItem("aether-capability")||"";
 if(location.hash){sessionStorage.setItem("aether-capability",token);history.replaceState(null,"",location.pathname);}
-let model=null, cells=[], selected=null, undoStack=[], redoStack=[], dirty=false, busy=false, searchOffset=0;
+let viewGeneration=0, model=null, cells=[], selected=null, undoStack=[], redoStack=[], dirty=false, busy=false, searchOffset=0;
 const copy=x=>JSON.parse(JSON.stringify(x));
 function notice(message,error=false){$("notice").textContent=String(message);$("notice").classList.toggle("error-notice",error);}
 async function api(action,payload={}){
@@ -42,8 +42,11 @@ function render(){
   if(typeof refreshOutputs==="function")refreshOutputs();
 }
 async function refreshList(){const list=await api("list");$("documents").replaceChildren(control("option","Select…"));$("documents").firstChild.value="";for(const n of list.notebooks){const opt=control("option",n.id.slice(0,20));opt.value=n.revision;opt.selected=model&&n.id===model.notebook_id;$("documents").append(opt);}}
-async function adopt(doc){resetDraft();model=doc;sessionStorage.setItem("aether-last-notebook",doc.notebook_id);cells=copy(doc.cells);selected=cells[0]?.id||null;dirty=false;undoStack=[];redoStack=[];$("dirty").textContent="Saved";render();await refreshList();if(typeof onAdopt==="function")await onAdopt();}
-function mayLeave(){return !dirty||confirm("Leave unsaved draft? Saved revision remains unchanged.");}
+async function adopt(doc){const generation=++viewGeneration;resetDraft();runtime=null;
+  $("clean-evidence").replaceChildren();$("comparison").textContent="";$("clean-state").textContent="No clean run";
+  $("kernel-state").textContent="No live kernel";$("batch-state").textContent="";
+  lastCleanRun=null;model=doc;sessionStorage.setItem("aether-last-notebook",doc.notebook_id);cells=copy(doc.cells);selected=cells[0]?.id||null;dirty=false;undoStack=[];redoStack=[];$("dirty").textContent="Saved";render();await refreshList();if(generation===viewGeneration&&typeof onAdopt==="function")await onAdopt(generation);}
+function mayLeave(){return !busy&&(!dirty||confirm("Leave unsaved draft? Saved revision remains unchanged."));}
 async function save(){
   if(!model||busy)return;busy=true;notice("Saving revision…");updateButtons();clearTimeout(journalTimer);await journalPending;
   const snapshot=copy(cells),draft=draftId,revision=model.revision.id;
@@ -74,10 +77,10 @@ function addRuntimeControls(controls,cell,index){
 }
 async function refreshOutputs(){
   if(!model||polling)return;polling=true;
-  const revision=model.revision.id;
+  const revision=model.revision.id,generation=viewGeneration;
   try{
     const r=await api("interactive-status",{revision});
-    if(!model||model.revision.id!==revision)return;
+    if(!model||model.revision.id!==revision||generation!==viewGeneration)return;
     runtime=r;
     $("kernel-state").textContent=r.session?(r.session.alive?"Ready":"Kernel lost")+" · epoch "+r.session.epoch+" · "+(r.approved_revision===revision&&!dirty?"approved":"approval required"):"No live kernel";
     const b=r.batch;
@@ -93,25 +96,30 @@ async function refreshOutputs(){
           const zoom=control("button","Expand output",()=>{const expanded=f.classList.toggle("expanded");zoom.textContent=expanded?"Collapse output":"Expand output";});el.append(zoom,f);}
       }
     }
-  }catch(e){if(model&&model.revision.id===revision)notice(e.message,true);}finally{polling=false;}
+  }catch(e){if(model&&model.revision.id===revision&&generation===viewGeneration)$("kernel-state").textContent="Status unavailable: "+e.message;}finally{polling=false;}
 }
 async function approveInteractive(){
   if(!model||dirty)throw Error("Save the draft before approving code execution.");
   if(!confirm("Approve this saved source revision and selected local interpreter? Python can read, write and execute with your user permissions. It is not sandboxed."))return false;
-  await api("interactive-approve",{revision:model.revision.id,environment:$("environment").value,approved:true});
+  const revision=model.revision.id,generation=viewGeneration;
+  const r=await api("interactive-approve",{revision,environment:$("environment").value,approved:true});
+  if(generation!==viewGeneration||model.revision.id!==revision||dirty)throw Error("Editor changed during approval; run not dispatched.");
+  runtime={session:r.session,approved_revision:r.approved_revision};
   await refreshOutputs();return true;
 }
 async function runMode(mode){
-  if(!model||dirty)throw Error("Save the draft before running.");
+  if(!model||dirty||busy)throw Error("Save the draft before running.");
+  const revision=model.revision.id,generation=viewGeneration,cell=selected;
   if(!runtime||runtime.approved_revision!==model.revision.id||!runtime.session?.alive){if(!await approveInteractive())return;}
-  await api("interactive-run",{revision:model.revision.id,cell:selected,mode,stop_on_error:$("stop-error").checked});await refreshOutputs();
+  if(generation!==viewGeneration||model.revision.id!==revision||dirty)throw Error("Editor changed; run not dispatched.");
+  await api("interactive-run",{revision,cell,mode,stop_on_error:$("stop-error").checked});await refreshOutputs();
 }
 async function runSelected(){await runMode("selected");}
 $("approve").onclick=guard(approveInteractive);$("run-selected").onclick=guard(runSelected);$("run-below").onclick=guard(()=>runMode("below"));$("run-all").onclick=guard(()=>runMode("all"));
 $("interrupt").onclick=guard(async()=>{if(model){await api("interactive-interrupt",{revision:model.revision.id});await refreshOutputs();}});
 $("restart").onclick=guard(async()=>{if(model&&confirm("Restart kernel? Live Python variables are lost; saved evidence remains.")){await api("interactive-restart",{revision:model.revision.id});await refreshOutputs();}});
 $("shutdown").onclick=guard(async()=>{if(model&&confirm("Shut down this kernel?")){await api("interactive-shutdown",{revision:model.revision.id});await refreshOutputs();}});
-async function onAdopt(){runtime=null;invalidatePlan();await refreshOutputs();await refreshResearch();await refreshHistory();}
+async function onAdopt(generation){invalidatePlan();await refreshOutputs();if(generation!==viewGeneration)return;await refreshResearch();if(generation!==viewGeneration)return;await refreshHistory();}
 async function initialize(){
   await refreshList();
   const env=await api("environments");$("environment").replaceChildren();
@@ -147,15 +155,16 @@ $("run-clean").onclick=guard(async()=>{if(!frozenPlan||dirty)throw Error("Freeze
 $("cancel-clean").onclick=guard(async()=>{if(model){await api("clean-interrupt",{revision:model.revision.id});await refreshResearch();}});
 function fillRuns(select,runs){const old=select.value;select.replaceChildren(control("option","Select…"));select.firstChild.value="";for(const r of runs){const o=control("option",r.state+" · "+r.id.slice(0,12));o.value=r.id;select.append(o);}if([...select.options].some(o=>o.value===old))select.value=old;}
 async function refreshResearch(){
-  if(!model||cleanPolling)return;cleanPolling=true;const revision=model.revision.id;
-  try{const r=await api("clean-status",{revision});if(!model||model.revision.id!==revision)return;
+  if(!model||cleanPolling)return;cleanPolling=true;const revision=model.revision.id,generation=viewGeneration;
+  try{const r=await api("clean-status",{revision});if(!model||model.revision.id!==revision||generation!==viewGeneration)return;
     const job=r.job;$("clean-state").textContent=job?job.state+" · "+job.elapsed+" s · "+job.events+" events"+(job.diagnostic?" · "+job.diagnostic:""):"No clean run";
     const ids=r.runs.map(x=>x.id+":"+x.state).join(",");
     if($("run-evidence").dataset.ids!==ids){fillRuns($("run-evidence"),r.runs);fillRuns($("reference-run"),r.runs);$("run-evidence").dataset.ids=ids;}
-    if(job?.run_id&&job.state!=="running"&&lastCleanRun!==job.run_id){lastCleanRun=job.run_id;$("run-evidence").value=job.run_id;await showRun();if(job.comparison)$("comparison").textContent=JSON.stringify(job.comparison,null,2);}
-  }catch(e){notice(e.message,true);}finally{cleanPolling=false;}
+    if(job?.run_id&&job.state!=="running"&&lastCleanRun!==job.run_id){lastCleanRun=job.run_id;$("run-evidence").value=job.run_id;await showRun();if(generation===viewGeneration&&job.comparison)$("comparison").textContent=JSON.stringify(job.comparison,null,2);}
+  }catch(e){if(generation===viewGeneration)$("clean-state").textContent="Status unavailable: "+e.message;}finally{cleanPolling=false;}
 }
-async function showRun(){const id=$("run-evidence").value;if(!id)throw Error("Select run evidence.");const r=await api("run-detail",{run_id:id});
+async function showRun(){const generation=viewGeneration,id=$("run-evidence").value;if(!id)throw Error("Select run evidence.");const r=await api("run-detail",{run_id:id});
+  if(generation!==viewGeneration||$("run-evidence").value!==id)return;
   const el=$("clean-evidence");el.replaceChildren();el.append(control("h3","Clean run "+r.id.slice(0,12)+" · "+r.state));
   const d=document.createElement("details");d.append(control("summary","Immutable run manifest"),control("pre",r.manifest));el.append(d);
   for(const c of r.cells){el.append(control("p","Cell "+c.cell_id+" · "+c.state+" · "+c.output_digest));if(c.html)el.append(frame("<!doctype html><meta charset=utf-8><meta http-equiv='Content-Security-Policy' content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'\"><style>body{font-family:system-ui}pre{white-space:pre-wrap}img{max-width:100%}td,th{padding:.3rem;border:1px solid #ccc}</style>"+c.html,"output"));}

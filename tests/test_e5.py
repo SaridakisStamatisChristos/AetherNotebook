@@ -13,7 +13,11 @@ def test_browser_gallery_plot_interrupt_and_staleness(tmp_path):
             if r.request.url.startswith(server.origin+"/") or r.request.url.startswith("data:"):r.continue_()
             else:external.append(r.request.url);r.abort()
         context.route("**/*",route)
-        page=context.new_page();page.on("dialog",lambda d:d.accept());page.goto(server.url)
+        page=context.new_page();page.on("dialog",lambda d:d.accept())
+        diagnostics=[]
+        page.on("pageerror",lambda e:diagnostics.append(str(e)))
+        page.on("response",lambda r:diagnostics.append(f"{r.status} {r.url}") if r.status>=400 else None)
+        page.goto(server.url)
         page.locator("#gallery-search").fill("NB05")
         page.get_by_role("button",name="NB05 · Harmonic oscillator").click()
         page.get_by_text("opened inertly",exact=False).wait_for()
@@ -27,7 +31,10 @@ def test_browser_gallery_plot_interrupt_and_staleness(tmp_path):
         page.get_by_role("textbox",name="Cell 1 source").fill("import time\nprint('started',flush=True)\ntime.sleep(30)\nprint('finished')")
         page.get_by_role("button",name="Save revision").click();page.get_by_text("Revision saved.",exact=True).wait_for()
         page.get_by_role("button",name="Run all",exact=True).click()
-        page.locator(".cell").first.frame_locator("iframe.output").get_by_text("started",exact=False).wait_for(timeout=60000)
+        try:
+            page.locator(".cell").first.frame_locator("iframe.output").get_by_text("started",exact=False).wait_for(timeout=60000)
+        except Exception as exc:
+            raise AssertionError({"notice":page.locator("#notice").inner_text(),"kernel":page.locator("#kernel-state").inner_text(),"batch":page.locator("#batch-state").inner_text(),"diagnostics":diagnostics,"attempts":server.app.w.executions.history()[-3:]}) from exc
         page.get_by_role("textbox",name="Cell 1 source").fill("changed while running")
         page.locator(".output-badge").filter(has_text="stale").wait_for()
         page.get_by_role("button",name="Interrupt",exact=True).click()
@@ -64,4 +71,4 @@ def test_gallery_state_parameter_revision_and_portability(tmp_path):
             assert b.replay(run.id,approval)["status"]=="exact"
         rev,_=open_example(w,"NB17")
         cell=w.document(rev.id).ordered_cells[0]
-        assert "attachment" in markdown(cell.source,cell.attachments)
+        assert 'class="attachment"' in markdown(cell.source,cell.attachments)

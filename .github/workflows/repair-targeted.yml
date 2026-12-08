@@ -1,0 +1,27 @@
+name: Targeted defect qualification
+on:
+  push:
+    branches: ['feature/notebook-workstation']
+    paths: ['.github/workflows/repair-targeted.yml']
+permissions:
+  contents: read
+jobs:
+  regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            python: '3.12'
+          - os: windows-2022
+            python: '3.11'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install ".[science,test]"
+      - run: python -m playwright install chromium
+      - run: python -m pytest -q tests/test_a1.py tests/test_d1.py tests/test_e1.py tests/test_e2.py tests/test_e3.py tests/test_e4.py tests/test_e5.py

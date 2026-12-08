@@ -21,3 +21,14 @@ def test_untrusted_markup_and_images_inert():
     assert 'src="data:image/png;base64,' in markdown("![local](attachment:tiny.png)",{"tiny.png":{"image/png":payload}})
     assert "inert-image" in markdown("![local](attachment:tiny.png)",{"tiny.png":{"image/svg+xml":"<svg onload='alert(1)'/>"}})
     assert "inert-image" in markdown("![local](attachment:tiny.png)",{"tiny.png":{"image/png":payload}},limits=Limits(image_pixels=1))
+
+
+def test_corrupt_png_checksum_is_inert():
+    import pytest
+    from aethernotebook.canonical import ContractError
+    from aethernotebook.render import validated_image
+    broken="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jN1sAAAAASUVORK5CYII="
+    with pytest.raises(ContractError):
+        validated_image(broken,"image/png")
+    rendered=markdown("![broken](attachment:bad.png)",{"bad.png":{"image/png":broken}})
+    assert "inert-image" in rendered and "<img" not in rendered

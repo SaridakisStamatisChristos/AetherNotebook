@@ -18,3 +18,6 @@ Added eight measured benchmark workloads, actual Chromium/oscillator evidence ca
 
 ## F5 candidate attempt
 Native four-platform qualification activated. The result is not yet known. F4 actual benchmark and graphical evidence remain subject to inspection; no release claim or tag.
+
+## Native repair candidate
+Observed 431/440 native tests, 7/8 benchmark workloads and successful graphics capture. Repair PNG validation/fixture, inert Windows diagnostics and browser view/poll race; targeted CI pending. No merge or tag.

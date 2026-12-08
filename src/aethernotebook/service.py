@@ -1,6 +1,7 @@
 import importlib.metadata as md
 import importlib.util
-import platform
+import os
+import struct
 import sys
 from dataclasses import asdict
 from importlib.resources import files
@@ -20,8 +21,16 @@ class NotebookService:
             except md.PackageNotFoundError:
                 inventory[name] = None
         kernel = importlib.util.find_spec("ipykernel") is not None
+        # Windows Python 3.11 platform.uname can launch the ver shell command.
+        if sys.platform == "win32":
+            ver = sys.getwindowsversion()
+            system = f"Windows {ver.major}.{ver.minor}.{ver.build}"
+            machine = os.environ.get("PROCESSOR_ARCHITEW6432") or os.environ.get("PROCESSOR_ARCHITECTURE") or f"{struct.calcsize('P') * 8}-bit"
+        else:
+            info = os.uname()
+            system, machine = f"{info.sysname} {info.release}", info.machine
         return {"python": sys.version, "executable": sys.executable,
-                "platform": f"{platform.system()} {platform.release()}", "machine": platform.machine(),
+                "platform": system, "machine": machine,
                 "packages": inventory, "kernel_available": kernel,
                 "kernel_diagnostic": "available (not launched)" if kernel else "ipykernel not installed in this interpreter",
                 "formats": ["ipynb-v4"], "limits": asdict(self.limits),

@@ -42,7 +42,7 @@ def validated_image(value,mime,*,limits=Limits()):
             clean.save(out,format="PNG")
             if out.tell()>limits.output_bytes: raise ContractError("rendered image exceeds budget")
             return base64.b64encode(out.getvalue()).decode("ascii")
-    except (ValueError,OSError,Image.DecompressionBombError) as exc:
+    except (ValueError,OSError,SyntaxError,Image.DecompressionBombError) as exc:
         raise ContractError("invalid or oversized raster image") from exc
 
 def _math_image(formula,env):
